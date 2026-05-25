@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BlogService } from '../../../backend/ApiService';
-
+import Pagination from "../../ui/Pagination";
 const statusBadge = (status) => {
   const map = {
     published: 'bg-emerald-50 text-emerald-600 border border-emerald-100',
@@ -23,30 +23,57 @@ const BlogList = () => {
   const [deletingId, setDeletingId] = useState(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+const [currentPage, setCurrentPage] = useState(1);
+
+const [pagination, setPagination] =
+  useState({});
 
 const fetchBlogs = async () => {
   setLoading(true);
+
   try {
-    const res = await BlogService.getAllBlogs('cms.blog.read');
-    console.log('API RESPONSE:', res); // 👈 add this, check console
 
-    // Safely extract array from any response shape
-    const raw = res?.data ?? res;
-    const list = Array.isArray(raw) ? raw
-      : Array.isArray(raw?.blogs) ? raw.blogs
-      : Array.isArray(raw?.data) ? raw.data
-      : [];
+    const res = await BlogService.getAllBlogs(
+      "cms.blog.read",
+      currentPage,
+      10
+    );
 
-    setBlogs(list);
+    console.log("API RESPONSE:", res);
+
+    if (res?.success) {
+
+      setBlogs(
+        res?.data?.blogs || []
+      );
+
+      setPagination(
+        res?.data?.pagination || {}
+      );
+    }
+
   } catch (err) {
-    console.error('Blog fetch error:', err);
-    Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to load blogs.' });
+
+    console.error(
+      "Blog fetch error:",
+      err
+    );
+
+    Swal.fire({
+      icon: "error",
+      title: "Error",
+      text: "Failed to load blogs.",
+    });
+
   } finally {
+
     setLoading(false);
   }
 };
 
-  useEffect(() => { fetchBlogs(); }, []);
+ useEffect(() => {
+  fetchBlogs();
+}, [currentPage]);
 
   const handleDelete = async (blogId, title) => {
     const result = await Swal.fire({
@@ -274,11 +301,18 @@ const fetchBlogs = async () => {
             </div>
           )}
         </div>
-
+{pagination?.totalPages > 1 && (
+  <Pagination
+    totalItems={pagination?.totalItems || 0}
+    itemsPerPage={pagination?.limit || 10}
+    currentPage={currentPage}
+    setCurrentPage={setCurrentPage}
+  />
+)}
         {/* Footer Count */}
         {!loading && filtered.length > 0 && (
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">
-            Showing {filtered.length} of {blogs.length} content nodes
+            Showing {blogs.length} of {pagination?.totalItems || 0} content nodes
           </p>
         )}
       </main>

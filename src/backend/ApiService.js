@@ -275,15 +275,24 @@ getIpStats: async (params) => {
 
 export const ProductService = {
 
-getAllProducts: async (limit = 1000) => {
-  // If you call ProductService.getAllProducts(), it uses 10 and 1
-  const res = await apiClient.get(`${API_ROUTES.PRODUCT.GET_ALL}`, {
-    params: {
-      limit,
+getAllProducts: async (
+  page = 1,
+  limit = 10,
+  search = ""
+) => {
+
+  const res = await apiClient.get(
+    API_ROUTES.PRODUCT.GET_ALL,
+    {
+      params: {
+        page,
+        limit,
+        search,
+      },
     }
-  });
-  
-  return res.data; 
+  );
+
+  return res.data;
 },
 
   // 2. Get Single Product Details
@@ -431,12 +440,19 @@ export const CategoryService = {
 
 export const BannerService = {
   // 1. Fetch All Banners
-  getBanners: async () => {
-    const res = await apiClient.get(API_ROUTES.BANNER.GET_ALL, {
-      headers: { permission: "marketing.banner.read" },
-    });
-    return res.data;
-  },
+getBanners: async (page = 1, limit = 12) => {
+  try {
+    const response = await apiClient.get(
+      `${API_ROUTES.BANNER.GET_ALL}?page=${page}&limit=${limit}`
+    );
+
+    return response.data;
+
+  } catch (error) {
+    console.error("Get Banners Error:", error);
+    throw error;
+  }
+},
 
   getBannersByStatus: async (isActive = true) => {
     const res = await apiClient.get(API_ROUTES.BANNER.GET_BY_STATUS, {
@@ -805,20 +821,38 @@ export const CareerService = {
   /**
    * Fetch all job openings
    */
-  getAllJobs: async () => {
-    try {
-      const permission = "hr.career.read";
-      const res = await apiClient.get(`${API_ROUTES.CAREER.GET_ALL}/${permission}`);
-      return res.data;
-    } catch (error) {
-      console.error("CareerService Fetch All Error:", error.response?.data || error.message);
-      return {
-        success: false,
-        data: { jobs: [], pagination: {} },
-        message: error.response?.data?.message || "Failed to fetch jobs"
-      };
-    }
-  },
+getAllJobs: async (page = 1, limit = 12) => {
+  try {
+    const permission = "hr.career.read";
+
+    const res = await apiClient.get(
+      `${API_ROUTES.CAREER.GET_ALL}/${permission}`,
+      {
+        params: {
+          page,
+          limit,
+        },
+      }
+    );
+
+    return res.data;
+  } catch (error) {
+    console.error(
+      "CareerService Fetch All Error:",
+      error.response?.data || error.message
+    );
+
+    return {
+      success: false,
+      data: {
+        jobs: [],
+        pagination: {},
+      },
+      message:
+        error.response?.data?.message || "Failed to fetch jobs",
+    };
+  }
+},
 
   /**
    * Fetch a single job by its ID
@@ -961,13 +995,26 @@ createBlog: async (formData) => {
    * Fetch all blogs
    * @param {string} permission - RBAC permission string
    */
-getAllBlogs: async (permission = 'cms.blog.read') => {
+getAllBlogs: async (
+  permission = "cms.blog.read",
+  page = 1,
+  limit = 10
+) => {
   try {
-    // Pass the page as a query parameter if your backend supports it
-    const res = await apiClient.get(`${API_ROUTES.BLOG.GET_ALL(permission)}`);
-    return res.data; // Return the full object so the component can see .success and .data
+
+    const res = await apiClient.get(
+      `${API_ROUTES.BLOG.GET_ALL(permission)}?page=${page}&limit=${limit}`
+    );
+
+    return res.data;
+
   } catch (error) {
-    console.error("BlogService Fetch All Error:", error);
+
+    console.error(
+      "BlogService Fetch All Error:",
+      error
+    );
+
     return null;
   }
 },

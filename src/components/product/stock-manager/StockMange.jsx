@@ -15,29 +15,40 @@ const StockManager = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const limit = 100;
+  const limit = 12;
 
   useEffect(() => {
     fetchProducts();
   }, [currentPage]);
 
-  const fetchProducts = async () => {
-    try {
-      setLoading(true);
-      const response = await ProductService.getAllProducts(limit, currentPage);
-      const productList = response?.data?.products || [];
-      const total = response?.data?.totalProducts || 0;
-      
-      setProducts(productList);
-      setTotalProducts(total);
-      setTotalPages(Math.ceil(total / limit) || 1);
-    } catch (error) {
-      console.error("Fetch error:", error);
-      setProducts([]); 
-    } finally {
-      setLoading(false);
-    }
-  };
+const fetchProducts = async () => {
+  try {
+    setLoading(true);
+
+    const response = await ProductService.getAllProducts(
+      currentPage,
+      limit
+    );
+
+    const productList =
+      response?.data?.products || [];
+
+    const total =
+      response?.data?.pagination?.totalItems ||
+      response?.data?.totalProducts ||
+      0;
+
+    setProducts(productList);
+    setTotalProducts(total);
+    setTotalPages(Math.ceil(total / limit) || 1);
+
+  } catch (error) {
+    console.error("Fetch error:", error);
+    setProducts([]);
+  } finally {
+    setLoading(false);
+  }
+};
 
 const submitUpdate = async (updatedProduct) => {
     // 1. Ask for confirmation before updating

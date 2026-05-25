@@ -14,35 +14,45 @@ import EditBannerModal from "./EditBannerModal";
 
 const BannerList = () => {
   const navigate = useNavigate();
-  const itemsPerPage = 8;
+ 
 
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [editOpen, setEditOpen] = useState(false);
-  const [selectedBanner, setSelectedBanner] = useState(null);
-
+  const [selectedBanner, setSelectedBanner] = useState(null); 
+  const [pagination, setPagination] = useState({});
   // 1. Fetch data from API
-  const fetchBanners = async () => {
-    try {
-      setLoading(true);
-      const res = await BannerService.getBanners();
-      if (res?.success) {
-        // res.data contains the array of banners with isActive: true/false
-        // Example: If the array is inside res.data.banners
-        setBanners(res.data.banners || []);
-      }
-    } catch (err) {
-      console.error("Fetch banners failed", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+const fetchBanners = async () => {
+  try {
+    setLoading(true);
 
-  useEffect(() => {
-    fetchBanners();
-  }, []);
+    const res = await BannerService.getBanners(
+      currentPage,
+      12
+    );
+
+    if (res?.success) {
+
+      setBanners(res.data?.banners || []);
+
+      setPagination(
+        res.data?.pagination || {}
+      );
+    }
+
+  } catch (err) {
+    console.error("Fetch banners failed", err);
+
+  } finally {
+    setLoading(false);
+  }
+};
+
+useEffect(() => {
+  fetchBanners();
+}, [currentPage]);
 
   // 2. Process Data: Filter AND Sort (Newest First)
 const processedBanners = useMemo(() => {
@@ -63,12 +73,6 @@ const processedBanners = useMemo(() => {
   });
 }, [banners, searchQuery]);
 
-  // 3. Pagination Logic
-  const totalPages = Math.ceil(processedBanners.length / itemsPerPage);
-  const currentItems = processedBanners.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
 
   // 4. Delete Handler
   const deleteBanner = async (bannerId) => {
@@ -111,7 +115,7 @@ const processedBanners = useMemo(() => {
 
         <BannerTable 
           loading={loading} 
-          banners={currentItems} 
+          banners={processedBanners} 
           onEdit={(b) => { 
             setSelectedBanner(b); 
             setEditOpen(true); 
@@ -119,13 +123,14 @@ const processedBanners = useMemo(() => {
           onDelete={deleteBanner} 
         />
 
-        {totalPages > 1 && (
-          <Pagination 
-            totalPages={totalPages} 
-            currentPage={currentPage} 
-            setCurrentPage={setCurrentPage} 
+        {pagination?.totalPages > 1 && (
+         <Pagination
+            totalItems={pagination?.totalItems || 0}
+            itemsPerPage={pagination?.limit || 12}
+            currentPage={currentPage}
+            setCurrentPage={setCurrentPage}
           />
-        )}
+                  )}
       </div>
 
       {editOpen && (

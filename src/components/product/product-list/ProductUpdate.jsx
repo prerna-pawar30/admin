@@ -19,8 +19,8 @@ export default function ProductList() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 100;
+const [currentPage, setCurrentPage] = useState(1);
+const itemsPerPage = 10;
   const [totalProducts, setTotalProducts] = useState(0);
   const [showModal, setShowModal] = useState(false);
   const [brands, setBrands] = useState([]);
@@ -41,20 +41,25 @@ export default function ProductList() {
 const fetchProducts = useCallback(async () => {
   try {
     setLoading(true);
-    // Pass 'query' to the API service
-    const res = await ProductService.getAllProducts(itemsPerPage, currentPage, query);
-    
-    const productList = res?.data?.products || res?.products || [];
-    const total = res?.data?.totalProducts || res?.totalCount || 0;
-    
+
+    const res = await ProductService.getAllProducts(
+      currentPage,
+      itemsPerPage,
+      query
+    );
+
+    const productList = res?.data?.products || [];
+    const total = res?.data?.pagination?.totalItems || 0;
+
     setProducts(productList);
     setTotalProducts(total);
+
   } catch (err) {
     console.error("Failed to fetch products", err);
   } finally {
     setLoading(false);
   }
-}, [currentPage, query]); // Add query to dependencies to refetch when typing
+}, [currentPage, query]);// Add query to dependencies to refetch when typing
 
   /* ---------------- FETCH INITIAL DATA ---------------- */
   const fetchInitialData = useCallback(async () => {
@@ -80,7 +85,7 @@ const fetchProducts = useCallback(async () => {
     console.error("Data fetch error", err);
   }
 }, []);
-  useEffect(() => {
+useEffect(() => {
   setCurrentPage(1);
 }, [query]);
 
