@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import apiClient from '../utils/apiClient';
 import { API_ROUTES } from './ApiRoutes';
 
@@ -129,11 +128,13 @@ export const AdminAttendanceService = {
 
 export const PermissionService = {
 
-getPermissionDashboardData: async () => {
+getPermissionDashboardData: async (page = 1, limit = 10) => {
   try {
     const [permRes, auditRes, userRes] = await Promise.all([
       apiClient.get(`${API_ROUTES.PERMISSION.GET_ALL}?limit=100`),
-      apiClient.get(API_ROUTES.PERMISSION.AUDIT_LOGS),
+       apiClient.get(
+          `${API_ROUTES.PERMISSION.AUDIT_LOGS}?page=${page}&limit=${limit}`
+        ),
       apiClient.get(API_ROUTES.EMPLOYEE.GET_ALL),
     ]);
 
@@ -147,7 +148,11 @@ getPermissionDashboardData: async () => {
     return {
       success: true,
       permissions: sortedPermissions,
-      auditLogs: auditRes.data?.data?.logs || [],
+        auditLogs: auditRes.data?.data?.logs || [],
+
+        // pagination
+        auditPagination:
+          auditRes.data?.data?.pagination || {},
 
       // FIXED HERE
       users: (userRes.data?.data || []).filter(
@@ -164,25 +169,13 @@ getPermissionDashboardData: async () => {
       success: false,
       permissions: [],
       auditLogs: [],
+      auditPagination: {},
       users: [],
     };
   }
 },
 
-getAuditLogs: async (page = 1, limit = 10) => {
-  try {
-    const res = await apiClient.get(
-      `${API_ROUTES.PERMISSION.AUDIT_LOGS}?page=${page}&limit=${limit}`
-    );
-    return {
-      success: true,
-      logs: res.data?.data?.logs || [],
-      pagination: res.data?.data?.pagination || {},
-    };
-  } catch (error) {
-    return { success: false, logs: [], pagination: {} };
-  }
-},
+
   createPermission: async (name) => {
     const response = await apiClient.post(API_ROUTES.PERMISSION.CREATE, { name });
     return response.data;

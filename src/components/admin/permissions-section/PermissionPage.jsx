@@ -16,6 +16,8 @@ export default function PermissionPage() {
 
   const [permissions, setPermissions] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
+  const [page, setPage] = useState(1);
+const [pagination, setPagination] = useState({});
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -25,15 +27,19 @@ const fetchData = useCallback(async () => {
   setLoading(true);
 
   try {
-    const response = await PermissionService.getPermissionDashboardData();
-
-    // console.log("Dashboard Response:", response);
+    const response =
+      await PermissionService.getPermissionDashboardData(
+        page,
+        10
+      );
 
     setPermissions(response.permissions || []);
+
     setAuditLogs(response.auditLogs || []);
 
-    // FIX
-  setUsers(response.users || []);
+    setPagination(response.auditPagination || {});
+
+    setUsers(response.users || []);
 
   } catch (err) {
     console.error(err);
@@ -43,12 +49,15 @@ const fetchData = useCallback(async () => {
       "Failed to sync registry data",
       "error"
     );
+
   } finally {
     setLoading(false);
   }
-}, [token]);
+}, [token, page]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+  fetchData();
+}, [fetchData, page]);
 
   const handleDelete = useCallback(async (id) => {
     const result = await Swal.fire({
@@ -133,7 +142,7 @@ const fetchData = useCallback(async () => {
             onRefresh={fetchData}
             onDelete={handleDelete}
           />
-          <AuditLogFeed logs={auditLogs} />
+          <AuditLogFeed logs={auditLogs} pagination={pagination} page={page} setPage={setPage} />
         </div>
       </div>
     </div>
