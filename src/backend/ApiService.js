@@ -128,7 +128,7 @@ export const AdminAttendanceService = {
 
 export const PermissionService = {
 
-getPermissionDashboardData: async (page = 1, limit = 10) => {
+getPermissionDashboardData: async (page = 1, limit = 6) => {
   try {
     const [permRes, auditRes, userRes] = await Promise.all([
       apiClient.get(`${API_ROUTES.PERMISSION.GET_ALL}?limit=100`),

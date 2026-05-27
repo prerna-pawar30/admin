@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 import React, { useState } from "react";
 import { InvoiceService } from "../../backend/ApiService";
 import Swal from "sweetalert2"; 
@@ -32,16 +33,31 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
       contactNumber: invoice.billTo?.contactNumber || "",
     },
     items: invoice.items && invoice.items.length > 0 
-      ? [...invoice.items] 
-      : [{ description: "", qty: 1, price: 0 }],
+      ? invoice.items.map(item => ({
+          description: item.description || "",
+          qty: item.qty !== undefined ? String(item.qty) : "1",
+          price: item.price !== undefined ? String(item.price) : "0",
+          discountPercent: item.discountPercent !== undefined ? String(item.discountPercent) : "0",
+          discountValue: item.discountValue !== undefined ? String(item.discountValue) : "0"
+        }))
+      : [{ description: "", qty: "1", price: "0", discountPercent: "0", discountValue: "0" }],
     summary: {
-      freightCost: invoice.summary?.freightCost || 0,
-      paidAmount: invoice.summary?.paidAmount || 0,
+      freightCost: invoice.summary?.freightCost !== undefined ? String(invoice.summary.freightCost) : "0",
+      paidAmount: invoice.summary?.paidAmount !== undefined ? String(invoice.summary.paidAmount) : "0",
     },
-    permission: "sales.invoice.update", // Ensure permission is included for backend authorization
+    permission: "sales.invoice.update", 
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // --- Utility functions to protect values from scroll logic distortions ---
+  const cleanNumericInput = (val) => {
+    return val.replace(/[^0-9.]/g, '');
+  };
+
+  const handleWheelBlur = (e) => {
+    e.target.blur();
+  };
 
   // --- Handlers ---
   const handleBillToChange = (field, value) => {
@@ -49,22 +65,46 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
   };
 
   const handleSummaryChange = (field, value) => {
-    setFormData(prev => ({ ...prev, summary: { ...prev.summary, [field]: Number(value) } }));
+    const sanitizedValue = cleanNumericInput(value);
+    setFormData(prev => ({ 
+      ...prev, 
+      summary: { ...prev.summary, [field]: sanitizedValue } 
+    }));
   };
 
   const handleItemChange = (index, field, value) => {
     const updatedItems = [...formData.items];
-    updatedItems[index] = { 
-        ...updatedItems[index], 
-        [field]: field === 'description' ? value : Number(value) 
-    };
+    
+    if (field === 'description') {
+      updatedItems[index][field] = value;
+    } else {
+      const sanitizedValue = cleanNumericInput(value);
+      updatedItems[index][field] = sanitizedValue;
+      
+      // Calculate inline discounts adaptively based on which field was altered
+      const qty = Number(field === 'qty' ? sanitizedValue : updatedItems[index].qty) || 0;
+      const price = Number(field === 'price' ? sanitizedValue : updatedItems[index].price) || 0;
+      const grossAmount = qty * price;
+
+      if (field === 'discountPercent') {
+        const percent = Number(sanitizedValue) || 0;
+        updatedItems[index]['discountValue'] = String((grossAmount * percent) / 100);
+      } else if (field === 'discountValue') {
+        const discVal = Number(sanitizedValue) || 0;
+        updatedItems[index]['discountPercent'] = grossAmount > 0 ? String((discVal / grossAmount) * 100) : "0";
+      } else {
+        const percent = Number(updatedItems[index].discountPercent) || 0;
+        updatedItems[index]['discountValue'] = String((grossAmount * percent) / 100);
+      }
+    }
+
     setFormData(prev => ({ ...prev, items: updatedItems }));
   };
 
   const addNewItem = () => {
     setFormData(prev => ({
       ...prev,
-      items: [...prev.items, { description: "", qty: 1, price: 0 }]
+      items: [...prev.items, { description: "", qty: "1", price: "0", discountPercent: "0", discountValue: "0" }]
     }));
   };
 
@@ -83,7 +123,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
 
     const result = await Swal.fire({
       title: "Update Invoice?",
@@ -97,8 +137,27 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
 
     if (result.isConfirmed) {
       setIsSubmitting(true);
+
+      // Parse fields back into structural numbers for your backend storage model
+      const validatedItems = formData.items.map(item => ({
+        ...item,
+        qty: Number(item.qty) || 0,
+        price: Number(item.price) || 0,
+        discountPercent: Number(item.discountPercent) || 0,
+        discountValue: Number(item.discountValue) || 0
+      }));
+
+      const finalSubmissionData = {
+        ...formData,
+        items: validatedItems,
+        summary: {
+          freightCost: Number(formData.summary.freightCost) || 0,
+          paidAmount: Number(formData.summary.paidAmount) || 0
+        }
+      };
+
       try {
-        await InvoiceService.updateInvoice(invoice.invoiceId || invoice._id, formData);
+        await InvoiceService.updateInvoice(invoice.invoiceId || invoice._id, finalSubmissionData);
         
         await Swal.fire({
           icon: "success",
@@ -126,7 +185,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
 
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end justify-center p-4 z-[100]">
-      <div className="bg-slate-50 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-200/80 flex flex-col h-[85vh] transition-all duration-200">
+      <div className="bg-slate-50 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden border border-slate-200/80 flex flex-col h-[85vh] transition-all duration-200">
         
         {/* Header */}
         <div className="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shrink-0">
@@ -150,7 +209,6 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
         </div>
 
         {/* Scrollable Form Content */}
-        {/* Added "pt-6 px-6 pb-2" to form padding to keep content neatly away from header and footer edges */}
         <form onSubmit={handleSubmit} className="pt-6 px-6 pb-2 overflow-y-auto flex-1 text-left bg-slate-50/50">
           
           {/* 1. Billing Details */}
@@ -164,6 +222,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
               <div className="md:col-span-2">
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">Company Name</label>
                 <input 
+                  type="text"
                   className="w-full border-slate-200 border rounded-xl px-3 py-2 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                   value={formData.billTo.companyName} 
                   onChange={(e) => handleBillToChange("companyName", e.target.value)} 
@@ -172,7 +231,8 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">GSTIN</label>
                 <input 
-                  className="w-full border-slate-200 border rounded-xl px-3 py-2 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all placeholder-slate-400" 
+                  type="text"
+                  className="w-full border-slate-200 border rounded-xl px-3 py-2 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all placeholder-slate-400 uppercase" 
                   placeholder="22AAAAA0000A1Z5"
                   value={formData.billTo.gstin} 
                   onChange={(e) => handleBillToChange("gstin", e.target.value)} 
@@ -189,6 +249,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">Contact Person</label>
                 <input 
+                  type="text"
                   className="w-full border-slate-200 border rounded-xl px-3 py-2 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                   value={formData.billTo.contactPerson} 
                   onChange={(e) => handleBillToChange("contactPerson", e.target.value)} 
@@ -197,6 +258,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">Contact Number</label>
                 <input 
+                  type="text"
                   className="w-full border-slate-200 border rounded-xl px-3 py-2 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                   value={formData.billTo.contactNumber} 
                   onChange={(e) => handleBillToChange("contactNumber", e.target.value)} 
@@ -246,6 +308,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">Delivery Terms</label>
                 <input 
+                  type="text"
                   className="w-full border-slate-200 border rounded-xl px-3 py-2 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                   value={formData.termsOfDelivery} 
                   onChange={(e) => setFormData({...formData, termsOfDelivery: e.target.value})} 
@@ -254,6 +317,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">Shipping Cond.</label>
                 <input 
+                  type="text"
                   className="w-full border-slate-200 border rounded-xl px-3 py-2 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                   value={formData.shippingCondition} 
                   onChange={(e) => setFormData({...formData, shippingCondition: e.target.value})} 
@@ -262,26 +326,24 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">Service Rep</label>
                 <input 
+                  type="text"
                   className="w-full border-slate-200 border rounded-xl px-3 py-2 font-medium text-orange-600 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                   value={formData.customerServiceRep} 
                   onChange={(e) => setFormData({...formData, customerServiceRep: e.target.value})} 
                 />
               </div>
               <div>
-               
-              <div>
-                  <DropdownGroup 
-                    label="Status"
-                    value={formData.status}
-                    options={[
-                      { value: "issued", label: "Issued" },
-                      { value: "paid", label: "Paid" }, 
-                      { value: "partially_paid", label: "Partially Paid" },
-                      { value: "cancelled", label: "Cancelled" }
-                    ]}
-                    onChange={(v) => setFormData({ ...formData, status: v })}
-                  />
-                </div>
+                <DropdownGroup 
+                  label="Status"
+                  value={formData.status}
+                  options={[
+                    { value: "issued", label: "Issued" },
+                    { value: "paid", label: "Paid" }, 
+                    { value: "partially_paid", label: "Partially Paid" },
+                    { value: "cancelled", label: "Cancelled" }
+                  ]}
+                  onChange={(v) => setFormData({ ...formData, status: v })}
+                />
               </div>
             </div>
           </section>
@@ -303,48 +365,99 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
             </div>
             
             <div className="space-y-3">
-              {formData.items.map((item, index) => (
-                <div key={index} className="flex flex-col sm:flex-row gap-3 items-end bg-slate-50/50 p-3 rounded-xl border border-slate-200/60 relative group">
-                  <div className="w-full sm:flex-1 grid grid-cols-12 gap-3">
-                    <div className="col-span-12 md:col-span-7">
-                      <label className="block text-[11px] text-slate-500 font-semibold mb-1">Description</label>
-                      <input 
-                        className="w-full bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
-                        value={item.description} 
-                        onChange={(e) => handleItemChange(index, "description", e.target.value)} 
-                      />
+              {formData.items.map((item, index) => {
+                const grossAmount = (Number(item.qty) || 0) * (Number(item.price) || 0);
+                const netAmount = grossAmount - (Number(item.discountValue) || 0);
+
+                return (
+                  <div key={index} className="flex flex-col gap-3 bg-slate-50/50 p-4 rounded-xl border border-slate-200/60 relative group">
+                    <div className="w-full grid grid-cols-12 gap-3 items-end">
+                      
+                      {/* Description - Spans wide */}
+                      <div className="col-span-12 md:col-span-4">
+                        <label className="block text-[11px] text-slate-500 font-semibold mb-1">Description</label>
+                        <input 
+                          type="text"
+                          className="w-full bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
+                          value={item.description} 
+                          onChange={(e) => handleItemChange(index, "description", e.target.value)} 
+                        />
+                      </div>
+
+                      {/* Quantity */}
+                      <div className="col-span-3 md:col-span-1">
+                        <label className="block text-[11px] text-slate-500 font-semibold mb-1 text-center">Qty</label>
+                        <input   
+                          type="text"
+                          inputMode="decimal"
+                          onWheel={handleWheelBlur}
+                          className="w-full bg-white border-slate-200 border rounded-lg px-2 py-1.5 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-center" 
+                          value={item.qty} 
+                          onChange={(e) => handleItemChange(index, "qty", e.target.value)} 
+                        />
+                      </div>
+
+                      {/* Price */}
+                      <div className="col-span-5 md:col-span-2">
+                        <label className="block text-[11px] text-slate-500 font-semibold mb-1 text-right">Price (₹)</label>
+                        <input   
+                          type="text"
+                          inputMode="decimal"
+                          onWheel={handleWheelBlur}
+                          className="w-full bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-right" 
+                          value={item.price} 
+                          onChange={(e) => handleItemChange(index, "price", e.target.value)} 
+                        />
+                      </div>
+
+                      {/* Discount Percent */}
+                      <div className="col-span-4 md:col-span-1">
+                        <label className="block text-[11px] text-slate-500 font-semibold mb-1 text-center">Disc %</label>
+                        <input   
+                          type="text"
+                          inputMode="decimal"
+                          onWheel={handleWheelBlur}
+                          className="w-full bg-white border-slate-200 border rounded-lg px-2 py-1.5 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-center font-medium" 
+                          value={item.discountPercent} 
+                          onChange={(e) => handleItemChange(index, "discountPercent", e.target.value)} 
+                        />
+                      </div>
+
+                      {/* Discount Value */}
+                      <div className="col-span-6 md:col-span-2">
+                        <label className="block text-[11px] text-slate-500 font-semibold mb-1 text-right">Disc Amt (₹)</label>
+                        <input   
+                          type="text"
+                          inputMode="decimal"
+                          onWheel={handleWheelBlur}
+                          className="w-full bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-right font-medium" 
+                          value={item.discountValue} 
+                          onChange={(e) => handleItemChange(index, "discountValue", e.target.value)} 
+                        />
+                      </div>
+
+                      {/* Total Computed Area */}
+                      <div className="col-span-5 md:col-span-2 shadow-sm rounded-lg">
+                        <label className="block text-[11px] text-slate-500 font-semibold mb-1 text-right">Total</label>
+                        <div className="bg-orange-50 text-orange-600 font-bold text-sm px-2 py-1.5 text-right rounded-lg border border-orange-100">
+                          ₹{netAmount.toLocaleString('en-IN')}
+                        </div>
+                      </div>
                     </div>
-                    <div className="col-span-4 md:col-span-2">
-                      <label className="block text-[11px] text-slate-500 font-semibold mb-1">Qty</label>
-                      <input  
-                        type="number"
-                        className="w-full bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
-                        value={item.qty} 
-                        onChange={(e) => handleItemChange(index, "qty", e.target.value)} 
-                      />
-                    </div>
-                    <div className="col-span-8 md:col-span-3">
-                      <label className="block text-[11px] text-slate-500 font-semibold mb-1">Price (₹)</label>
-                      <input  
-                        type="number"
-                        className="w-full bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
-                        value={item.price} 
-                        onChange={(e) => handleItemChange(index, "price", e.target.value)} 
-                      />
+
+                    {/* Trash Button Isolation Row */}
+                    <div className="absolute right-2 top-2 md:relative md:right-0 md:top-0 shrink-0 flex justify-end">
+                      <button 
+                        type="button" 
+                        onClick={() => removeItem(index)}
+                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                      >
+                        <Trash2 size={15} />
+                      </button>
                     </div>
                   </div>
-                  
-                  <div className="shrink-0 flex justify-end w-full sm:w-auto">
-                    <button 
-                      type="button" 
-                      onClick={() => removeItem(index)}
-                      className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
@@ -359,6 +472,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">Payment Terms</label>
                   <input 
+                    type="text"
                     className="w-full border-slate-200 border rounded-xl px-3 py-2 text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                     value={formData.paymentTerms} 
                     onChange={(e) => setFormData({...formData, paymentTerms: e.target.value})} 
@@ -376,8 +490,10 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
               <div className="bg-slate-50/70 rounded-xl p-5 border border-slate-200/60 flex flex-col justify-center space-y-4">
                 <div className="flex justify-between items-center gap-4">
                   <span className="text-sm font-semibold text-slate-700">Freight Cost (₹)</span>
-                  <input  
-                    type="number"
+                  <input   
+                    type="text"
+                    inputMode="decimal"
+                    onWheel={handleWheelBlur}
                     className="w-32 bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-right font-medium text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                     value={formData.summary.freightCost} 
                     onChange={(e) => handleSummaryChange("freightCost", e.target.value)} 
@@ -385,8 +501,10 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
                 </div>
                 <div className="flex justify-between items-center gap-4 border-t border-slate-200 pt-4">
                   <span className="text-sm font-bold text-slate-800">Amount Paid (₹)</span>
-                  <input  
-                    type="number"
+                  <input   
+                    type="text"
+                    inputMode="decimal"
+                    onWheel={handleWheelBlur}
                     className="w-32 bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-right font-bold text-orange-600 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                     value={formData.summary.paidAmount} 
                     onChange={(e) => handleSummaryChange("paidAmount", e.target.value)} 
