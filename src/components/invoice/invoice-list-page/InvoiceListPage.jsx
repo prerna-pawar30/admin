@@ -374,16 +374,16 @@ const handleDownloadCustomerReport = async (user) => {
        item.articleNo || "-",
        item.description,
        item.qty,
-       item.price.toFixed(2),
-       `${item.discountPercent}%\n(${item.discountValue.toFixed(2)})`,
-       item.gstAmount.toFixed(2),
-       item.totalNet.toFixed(2),
+       item.price,
+       `${item.discountPercent}%`,
+       item.discountValue.toFixed(2),
+       item.totalAmount.toFixed(2),
        `${item.gstType} ${item.gstPercent}%`,
      ]);
  
      autoTable(doc, {
        startY: 155,
-       head: [["ART. NO", "DESCRIPTION", "QTY", "PRICE", "DISC (%)",  "GST AMT", "NET", "GST %"]],
+       head: [["ART. NO", "DESCRIPTION", "QTY", "PRICE", "DISC (%)","DISC VALUE", "Total Amount", "GST %"]],
        body: tableRows,
        theme: "plain",
        headStyles: { fillColor: ORANGE, textColor: WHITE, halign: 'center' },
@@ -415,6 +415,7 @@ const handleDownloadCustomerReport = async (user) => {
          ["Net Value", s.totalNet.toFixed(2), s.freightCost.toFixed(2), (s.totalNet + s.freightCost).toFixed(2)],
          ["Total Tax", s.totalTax.toFixed(2), "0.00", s.totalTax.toFixed(2)],
          ["Grand Total", s.totalPayAmount.toFixed(2), s.freightCost.toFixed(2), s.totalPayAmount.toFixed(2)],
+
        ],
        theme: "grid",
        headStyles: { fillColor: ORANGE }
