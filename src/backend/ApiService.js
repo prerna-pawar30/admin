@@ -1099,6 +1099,20 @@ getCustomers: async () => {
     }
   },
  
+
+getInvoicesByMonthYear: async (month, year, limit = 500) => {
+  try {
+    const res = await apiClient.get(API_ROUTES.INVOICE.GET_BY_MONTH_YEAR, {
+      params: { month, year, limit },
+    });
+    const data = res.data?.data;
+    return data?.invoices || data || [];
+  } catch (error) {
+    console.error("InvoiceService Fetch Month/Year Error:", error);
+    return [];
+  }
+},
+
  // In ApiService.js / InvoiceService
 getCustomerInvoicesById: async (id) => {
   try {
