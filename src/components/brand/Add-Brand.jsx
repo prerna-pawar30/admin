@@ -50,11 +50,11 @@ export default function AddBrand() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!Name || !logoFile) {
+    if (!Name) {
       return Swal.fire({
         icon: "error",
         title: "Required Fields Missing",
-        text: "Please provide both a brand name and a profile logo image.",
+        text: "Please provide a brand name .",
         confirmButtonColor: "#E68736",
       });
     }
