@@ -12,8 +12,6 @@ const EmployeeList = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [selectedEmp, setSelectedEmp] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
 
   useEffect(() => { fetchEmployees(); }, []);
 
@@ -27,40 +25,34 @@ const EmployeeList = () => {
     } finally { setLoading(false); }
   };
 
+  // Full filtered list — NO slicing here. EmployeeTable owns pagination.
   const filteredEmployees = employees.filter((emp) =>
     `${emp.firstName} ${emp.lastName} ${emp.email}`.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
-  const totalItems = filteredEmployees.length;
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const currentItems = filteredEmployees.slice(indexOfLastItem - itemsPerPage, indexOfLastItem);
 
   return (
     <div className="min-h-screen p-4 md:p-10">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-end mb-10">
-          <TeamHeader 
-            totalEmployees={employees.length} 
-            filteredCount={totalItems} 
-            showingStart={indexOfLastItem - itemsPerPage + 1}
-            showingEnd={Math.min(indexOfLastItem, totalItems)}
+          <TeamHeader
+            totalEmployees={employees.length}
+            filteredCount={filteredEmployees.length}
           />
           <SearchBar searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
         </div>
 
-       <EmployeeTable 
-          employees={currentItems} 
-          loading={loading} 
-          onSelectEmployee={setSelectedEmp} 
-          setEmployees={setEmployees} 
-          refreshData={fetchEmployees} 
+        <EmployeeTable
+          employees={filteredEmployees}
+          loading={loading}
+          onSelectEmployee={setSelectedEmp}
+          setEmployees={setEmployees}
+          refreshData={fetchEmployees}
         />
-        
       </div>
 
-      <PermissionsModal 
-        employee={selectedEmp} 
-        onClose={() => setSelectedEmp(null)} 
+      <PermissionsModal
+        employee={selectedEmp}
+        onClose={() => setSelectedEmp(null)}
       />
     </div>
   );

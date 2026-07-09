@@ -6,7 +6,7 @@ import Swal from "sweetalert2";
 import { EmployeeService } from "../../../backend/ApiService";
 import { USER_ROLES, ROLE_LABELS } from "../../../constants/UserRoles";
 // Import your Pagination component
-import Pagination from "../../../components/ui/Pagination"; 
+import Pagination from "../../../components/ui/Pagination";
 
 /**
  * RoleBadge Component
@@ -36,7 +36,7 @@ const RoleBadge = ({ role, onChange, isLoading }) => {
         ))}
       </select>
       <HiChevronDown className={`absolute right-2 pointer-events-none transition-transform ${isLoading ? 'animate-pulse' : 'group-hover:translate-y-0.5'}`} />
-      
+
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="w-4 h-4 border-2 border-[#E68736] border-t-transparent rounded-full animate-spin"></div>
@@ -46,9 +46,47 @@ const RoleBadge = ({ role, onChange, isLoading }) => {
   );
 };
 
+/**
+ * PermissionsBadge Component
+ * Guards against malformed data: some legacy employee records have
+ * `null` entries mixed into their permissions array (bad bulk-assign
+ * writes on the backend). We filter those out before rendering so
+ * `.split()` never gets called on a non-string value.
+ */
+const PermissionsBadge = ({ permissions, onClick }) => {
+  const validPermissions = (permissions || []).filter(
+    (p) => typeof p === "string" && p.trim().length > 0
+  );
+
+  return (
+    <button
+      onClick={onClick}
+      className="flex items-center gap-1.5 hover:bg-white p-1 rounded-lg transition-all border border-transparent hover:border-slate-200"
+    >
+      {validPermissions.length > 0 ? (
+        <>
+          <span className="text-[10px] bg-slate-100 text-slate-700 px-2 py-1 rounded font-bold uppercase">
+            {validPermissions[0].split('.')[1] || validPermissions[0]}
+          </span>
+          {validPermissions.length > 1 && (
+            <span className="text-[10px] bg-[#E68736] text-white px-1.5 py-1 rounded font-black">
+              +{validPermissions.length - 1}
+            </span>
+          )}
+        </>
+      ) : (
+        <div className="flex items-center gap-1 text-slate-300">
+          <LuShieldAlert size={12} />
+          <span className="text-[10px] font-bold uppercase italic">Restricted</span>
+        </div>
+      )}
+    </button>
+  );
+};
+
 const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) => {
   const [updatingId, setUpdatingId] = useState(null);
-  
+
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8; // Define how many employees per page
@@ -65,7 +103,7 @@ const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) =
 
     try {
       setUpdatingId(currentId);
-      const updatedList = employees.map((emp) => 
+      const updatedList = employees.map((emp) =>
         emp._id === currentId ? { ...emp, role: newRole } : emp
       );
       setEmployees(updatedList);
@@ -107,7 +145,7 @@ const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) =
               </th>
             </tr>
           </thead>
-          
+
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
@@ -141,41 +179,23 @@ const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) =
                   </td>
 
                   <td className="px-8 py-5">
-                    <RoleBadge 
-                      role={emp.role} 
+                    <RoleBadge
+                      role={emp.role}
                       isLoading={updatingId === emp._id}
-                      onChange={(newRole) => handleRoleChange(emp.email, newRole, emp._id)} 
+                      onChange={(newRole) => handleRoleChange(emp.email, newRole, emp._id)}
                     />
                   </td>
 
                   <td className="px-8 py-5">
-                    <button 
-                      onClick={() => onSelectEmployee(emp)} 
-                      className="flex items-center gap-1.5 hover:bg-white p-1 rounded-lg transition-all border border-transparent hover:border-slate-200"
-                    >
-                      {emp.permissions?.length > 0 ? (
-                        <>
-                          <span className="text-[10px] bg-slate-100 text-slate-700 px-2 py-1 rounded font-bold uppercase">
-                            {emp.permissions[0].split('.')[1] || emp.permissions[0]}
-                          </span>
-                          {emp.permissions.length > 1 && (
-                            <span className="text-[10px] bg-[#E68736] text-white px-1.5 py-1 rounded font-black">
-                              +{emp.permissions.length - 1}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        <div className="flex items-center gap-1 text-slate-300">
-                          <LuShieldAlert size={12}/>
-                          <span className="text-[10px] font-bold uppercase italic">Restricted</span>
-                        </div>
-                      )}
-                    </button>
+                    <PermissionsBadge
+                      permissions={emp.permissions}
+                      onClick={() => onSelectEmployee(emp)}
+                    />
                   </td>
 
                   <td className="px-8 py-5 text-right font-medium text-slate-400 text-xs">
-                    {emp.createdAt 
-                      ? new Date(emp.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) 
+                    {emp.createdAt
+                      ? new Date(emp.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
                       : '—'}
                   </td>
                 </tr>
@@ -193,7 +213,7 @@ const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) =
 
       {/* Pagination Integration */}
       {!loading && employees.length > 0 && (
-        <Pagination 
+        <Pagination
           totalItems={employees.length}
           itemsPerPage={itemsPerPage}
           currentPage={currentPage}

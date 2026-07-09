@@ -80,6 +80,7 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
   const monthShort = MONTH_SHORT[month - 1];
   const lastDay    = lastDayOf(month, year);
   const today      = fmtDate(new Date());
+  const companyGstin = invoices[0]?.seller?.gstin || "-";
   const ws         = wb.addWorksheet(`${monthShort} ${year} Invoices`, {
     pageSetup: { paperSize:9, orientation:"landscape", fitToPage:true, fitToWidth:1 },
     views: [{ state:"frozen", ySplit:6 }],
@@ -94,6 +95,7 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
     { key:"custNo",   width:10 },
     { key:"customer", width:34 },
     { key:"city",     width:16 },
+    { key:"gstin",    width:18 },
     { key:"gross",    width:18 },
     { key:"disc",     width:16 },
     { key:"net",      width:16 },
@@ -104,7 +106,7 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
     { key:"status",   width:13 },
   ];
 
-  const LAST_COL = "O";
+  const LAST_COL = "P";
 
   // ── ROW 1 : Company banner ─────────────────────────────────────────────────
   ws.mergeCells(`A1:${LAST_COL}1`);
@@ -127,20 +129,20 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
   // ── ROW 3 : Period meta bar ────────────────────────────────────────────────
   ws.mergeCells(`A3:H3`);
   const r3a = ws.getCell("A3");
-  r3a.value     = `  Period :  01 ${monthShort} ${year}  –  ${lastDay} ${monthShort} ${year}`;
+  r3a.value     = `  Period :  01 ${monthShort} ${year}  –  ${lastDay} ${monthShort} ${year}   |   Company GSTIN :  ${companyGstin}`;
   r3a.fill      = fill(C.DARK_GRAY);
   r3a.font      = font({ size:10, color:{ argb:"FFD1D5DB" } });
   r3a.alignment = align("left","middle");
 
-  ws.mergeCells(`I3:K3`);
+  ws.mergeCells(`I3:L3`);
   const r3b = ws.getCell("I3");
   r3b.value     = `Total Invoices :  ${invoices.length}`;
   r3b.fill      = fill(C.DARK_GRAY);
   r3b.font      = font({ bold:true, size:10, color:{ argb:C.ORANGE } });
   r3b.alignment = align("center","middle");
 
-  ws.mergeCells(`L3:${LAST_COL}3`);
-  const r3c = ws.getCell("L3");
+  ws.mergeCells(`M3:${LAST_COL}3`);
+  const r3c = ws.getCell("M3");
   r3c.value     = `Generated :  ${today}`;
   r3c.fill      = fill(C.DARK_GRAY);
   r3c.font      = font({ size:10, color:{ argb:"FF9CA3AF" } });
@@ -155,7 +157,7 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
   // ── ROW 5 : Column Headers ────────────────────────────────────────────────
   const headers = [
     "Sr.", "Invoice No.", "Invoice Date", "Due Date",
-    "Cust. No.", "Bill To (Customer)", "City",
+    "Cust. No.", "Bill To (Customer)", "City", "GSTIN",
     "Gross Amount (₹)", "Discount (₹)", "Net Amount (₹)",
     "GST / Tax (₹)", "Total Payable (₹)", "Amount Paid (₹)",
     "Amount Due (₹)", "Status",
@@ -193,6 +195,7 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
     const paid    = inv.summary?.paidAmount      || 0;
     const due     = inv.summary?.amountToPay     || 0;
     const city    = inv.billTo?.city || inv.billTo?.address?.split(",").pop()?.trim() || "-";
+    const gstin   = inv.billTo?.gstin && inv.billTo.gstin.trim() !== "" ? inv.billTo.gstin : "Not Provided";
     const status  = getStatus(inv);
 
     totGross+=gross; totDisc+=disc; totNet+=net; totTax+=tax;
@@ -205,7 +208,7 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
       idx+1, inv.invoiceNumber, fmtDate(inv.invoiceDate), fmtDate(inv.dueDate),
       inv.customerNo,
       inv.billTo?.companyName || inv.billTo?.contactPerson || "-",
-      city,
+      city, gstin,
       +gross.toFixed(2), +disc.toFixed(2), +net.toFixed(2),
       +tax.toFixed(2), +payable.toFixed(2), +paid.toFixed(2), +due.toFixed(2),
       status,
@@ -217,21 +220,29 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
       cell.fill  = fill(rowBg);
       cell.border = border(C.BORDER_LIGHT);
 
-      // Number columns right-align
-      if (ci >= 7 && ci <= 13) {
+      // Number columns right-align (gross → due, now shifted by 1 for the new GSTIN col)
+      if (ci >= 8 && ci <= 14) {
         cell.alignment = align("right","middle");
-        cell.font = font({ size:9.5, color:{ argb: ci===13 && due>0 ? C.RED : C.DARK_GRAY } });
+        cell.font = font({ size:9.5, color:{ argb: ci===14 && due>0 ? C.RED : C.DARK_GRAY } });
         cell.numFmt = '#,##0.00';
       } else if (ci === 0) {
         cell.alignment = align("center","middle");
         cell.font = font({ size:9, color:{ argb:C.MID_GRAY } });
+      } else if (ci === 7) {
+        // GSTIN column
+        cell.alignment = align("center","middle");
+        cell.font = font({
+          size:9,
+          italic: gstin === "Not Provided",
+          color:{ argb: gstin === "Not Provided" ? C.MID_GRAY : C.DARK_NAVY },
+        });
       } else {
         cell.alignment = align("left","middle");
         cell.font = font({ size:9.5, color:{ argb:C.DARK_NAVY } });
       }
 
       // Status column
-      if (ci === 14) {
+      if (ci === 15) {
         cell.alignment = align("center","middle");
         if (status === "✔ Paid") {
           cell.fill = fill(C.GREEN_BG);
@@ -259,7 +270,7 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
 
   const totLabels = [
     "", "TOTALS", "", "",
-    "", `${invoices.length} Invoices`, "",
+    "", `${invoices.length} Invoices`, "", "",
     +totGross.toFixed(2), +totDisc.toFixed(2), +totNet.toFixed(2),
     +totTax.toFixed(2), +totPayable.toFixed(2), +totPaid.toFixed(2),
     +totDue.toFixed(2), "",
@@ -271,10 +282,10 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
     cell.fill     = fill(C.DARK_NAVY);
     cell.font     = font({ bold:true, size:10, color:{ argb:C.WHITE } });
     cell.border   = border(C.ORANGE, "medium");
-    if (ci >= 7 && ci <= 13) {
+    if (ci >= 8 && ci <= 14) {
       cell.alignment = align("right","middle");
       cell.numFmt    = '#,##0.00';
-      if (ci === 13 && totDue > 0)
+      if (ci === 14 && totDue > 0)
         cell.font = font({ bold:true, size:10, color:{ argb:"FFFF8080" } });
     } else {
       cell.alignment = align("center","middle");
@@ -291,7 +302,7 @@ const buildInvoiceSheet = (wb, invoices, month, year) => {
   fc.alignment = align("center","middle");
   footerRow.height = 18;
 
-  return { totGross, totDisc, totNet, totTax, totPayable, totPaid, totDue };
+  return { totGross, totDisc, totNet, totTax, totPayable, totPaid, totDue, companyGstin };
 };
 
 // ─── Sheet 2 Builder ─────────────────────────────────────────────────────────
@@ -314,7 +325,7 @@ const buildSummarySheet = (wb, invoices, month, year, totals) => {
     { width:16 },
   ];
 
-  const { totGross, totDisc, totNet, totTax, totPayable, totPaid, totDue } = totals;
+  const { totGross, totDisc, totNet, totTax, totPayable, totPaid, totDue, companyGstin } = totals;
   const paidInvs    = invoices.filter(i=>(i.summary?.amountToPay||0)===0 && (i.summary?.paidAmount||0)>0);
   const partialInvs = invoices.filter(i=>(i.summary?.paidAmount||0)>0   && (i.summary?.amountToPay||0)>0);
   const issuedInvs  = invoices.filter(i=>(i.summary?.paidAmount||0)===0);
@@ -347,7 +358,7 @@ const buildSummarySheet = (wb, invoices, month, year, totals) => {
   const r3 = addRow(22);
   ws.mergeCells(`A${r3}:I${r3}`);
   const t3 = ws.getCell(`A${r3}`);
-  t3.value     = "DIGIDENT INDIA PRIVATE LIMITED  ·  Confidential";
+  t3.value     = `DIGIDENT INDIA PRIVATE LIMITED  ·  GSTIN: ${companyGstin}  ·  Confidential`;
   t3.fill      = fill(C.DARK_GRAY);
   t3.font      = font({ size:9, color:{ argb:"FF9CA3AF" } });
   t3.alignment = align("center","middle");
