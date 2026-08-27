@@ -42,7 +42,7 @@ const CreateInvoice = () => {
       contactNumber: ""
     },
     items: [
-      { description: "", qty: "", price: "", discountPercent: 0, discountValue: 0, gstType: "IGST", gstPercent: 5 }
+      { description: "", hsnCode: "90212900", qty: "", price: "", discountPercent: 0, discountValue: 0, gstType: "IGST", gstPercent: 5 }
     ],
     summary: { freightCost: "", paidAmount: 0 },
     status: "issued"
@@ -99,6 +99,7 @@ const CreateInvoice = () => {
         items: invoiceData.items?.length > 0
           ? invoiceData.items.map((item) => ({
               description: item.description || "",
+              hsnCode: item.hsnCode || "90212900",
               qty: item.qty ? String(item.qty) : "",
               price: item.price ? String(item.price) : "",
               discountPercent: item.discountPercent !== undefined ? Number(item.discountPercent) : 0,
@@ -121,6 +122,7 @@ const CreateInvoice = () => {
     let autoMatchedPrice = null;
     let autoMatchedDiscountPercent = 0;
     let autoMatchedDiscountValue = 0;
+    let autoMatchedHsnCode = null;
 
     for (const inv of invoices) {
       const match = inv.items?.find(i => i.description?.toLowerCase() === value.trim().toLowerCase());
@@ -128,6 +130,7 @@ const CreateInvoice = () => {
         if (match.price) autoMatchedPrice = match.price;
         if (match.discountPercent !== undefined) autoMatchedDiscountPercent = match.discountPercent;
         if (match.discountValue !== undefined) autoMatchedDiscountValue = match.discountValue;
+        if (match.hsnCode) autoMatchedHsnCode = match.hsnCode;
         break;
       }
     }
@@ -136,6 +139,9 @@ const CreateInvoice = () => {
       newItems[index]['price'] = String(autoMatchedPrice);
       newItems[index]['discountPercent'] = autoMatchedDiscountPercent;
       newItems[index]['discountValue'] = autoMatchedDiscountValue;
+    }
+    if (autoMatchedHsnCode) {
+      newItems[index]['hsnCode'] = autoMatchedHsnCode;
     }
 
     setFormData({ ...formData, items: newItems });
@@ -176,6 +182,7 @@ const CreateInvoice = () => {
         newItems[index]['discountValue'] = (grossAmount * percent) / 100;
       }
     } else {
+      // description, hsnCode, gstType etc. — plain text fields, no numeric cleaning
       newItems[index][field] = value;
     }
 
@@ -190,7 +197,7 @@ const CreateInvoice = () => {
   const addItem = () => {
     setFormData({
       ...formData,
-      items: [...formData.items, { description: "", qty: "", price: "", discountPercent: 0, discountValue: 0, gstType: "IGST", gstPercent: 5 }]
+      items: [...formData.items, { description: "", hsnCode: "90212900", qty: "", price: "", discountPercent: 0, discountValue: 0, gstType: "IGST", gstPercent: 5 }]
     });
   };
 
@@ -205,6 +212,7 @@ const CreateInvoice = () => {
     e.preventDefault();
     const validatedItems = formData.items.map(item => ({
       ...item,
+      hsnCode: item.hsnCode?.trim() || "90212900",
       qty: Number(item.qty) || 0,
       price: Number(item.price) || 0,
       discountPercent: Number(item.discountPercent) || 0,
@@ -375,122 +383,138 @@ const CreateInvoice = () => {
                 const netAmount = grossAmount - (Number(item.discountValue) || 0);
 
                 return (
-                  <div key={index} className="group relative bg-white border border-slate-200 rounded-xl p-5 hover:border-orange-300 transition-all shadow-sm">
+                  <div key={index} className="group relative bg-white border border-slate-200 rounded-xl p-5 hover:border-orange-300 transition-all shadow-sm space-y-4">
+
+                    {/* Row 1 — Description + HSN Code (full width, plenty of room) */}
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                        
-                        {/* 1. Description Field */}
-                        <div className="md:col-span-3">
-                          <label className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase mb-2">
-                            <Package size={12}/> Product Description
-                          </label>
-                          <input 
-                            required
-                            type="text"
-                            list={`dynamic-descriptions-${index}`}
-                            value={item.description} 
-                            placeholder="Type or select a product..." 
-                            className="w-full p-2 border-b-2 border-slate-100 focus:border-orange-500 outline-none font-bold text-base bg-transparent transition-colors text-slate-800" 
-                            onChange={(e) => handleDescriptionChange(index, e.target.value)} 
-                          />
-                          <datalist id={`dynamic-descriptions-${index}`}>
-                            {dynamicOptions.descriptions.map((desc, idx) => (
-                              <option key={idx} value={desc} />
-                            ))}
-                          </datalist>
-                        </div>
-                        
-                        {/* 2. Quantity Field */}
-                        <div className="md:col-span-1">
-                          <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Qty</label>
-                          <input 
-                            required
-                            type="text"
-                            inputMode="decimal"
-                            list={`dynamic-qty-${index}`}
-                            placeholder="0"
-                            value={item.qty} 
-                            onWheel={handleWheelBlur}
-                            className="w-full bg-slate-50 rounded-lg p-2 text-center font-black outline-none border border-slate-200 text-slate-800 text-sm" 
-                            onChange={(e) => updateItem(index, 'qty', e.target.value)} 
-                          />
-                          <datalist id={`dynamic-qty-${index}`}>
-                            {dynamicOptions.quantities.map((qtyVal) => (
-                              <option key={qtyVal} value={qtyVal} />
-                            ))}
-                          </datalist>
-                        </div>
+                      <div className="md:col-span-9">
+                        <label className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase mb-2">
+                          <Package size={12}/> Product Description
+                        </label>
+                        <input 
+                          required
+                          type="text"
+                          list={`dynamic-descriptions-${index}`}
+                          value={item.description} 
+                          placeholder="Type or select a product..." 
+                          className="w-full p-2 border-b-2 border-slate-100 focus:border-orange-500 outline-none font-bold text-base bg-transparent transition-colors text-slate-800" 
+                          onChange={(e) => handleDescriptionChange(index, e.target.value)} 
+                        />
+                        <datalist id={`dynamic-descriptions-${index}`}>
+                          {dynamicOptions.descriptions.map((desc, idx) => (
+                            <option key={idx} value={desc} />
+                          ))}
+                        </datalist>
+                      </div>
 
-                        {/* 3. Unit Price Field */}
-                        <div className="md:col-span-2">
-                          <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Unit Price (₹)</label>
-                          <input 
-                            required
-                            type="text"
-                            inputMode="decimal"
-                            list={`dynamic-price-${index}`}
-                            placeholder="0.00"
-                            value={item.price} 
-                            onWheel={handleWheelBlur}
-                            className="w-full bg-slate-50 rounded-lg p-2 text-right font-black outline-none border border-slate-200 text-slate-800 text-sm" 
-                            onChange={(e) => updateItem(index, 'price', e.target.value)} 
-                          />
-                          <datalist id={`dynamic-price-${index}`}>
-                            {dynamicOptions.prices.map((priceVal, idx) => (
-                              <option key={idx} value={priceVal}>₹{Number(priceVal).toLocaleString('en-IN')}</option>
-                            ))}
-                          </datalist>
-                        </div>
+                      <div className="md:col-span-3">
+                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">HSN Code</label>
+                        <input
+                          type="text"
+                          placeholder="90212900"
+                          value={item.hsnCode || ''}
+                          maxLength={8}
+                          className="w-full bg-slate-50 rounded-lg p-2 text-center font-bold outline-none border border-slate-200 text-slate-800 text-sm tracking-wide"
+                          onChange={(e) => updateItem(index, 'hsnCode', e.target.value)}
+                        />
+                      </div>
+                    </div>
 
-                        {/* 4. Discount Percent Field */}
-                        <div className="md:col-span-1">
-                          <label className="flex items-center gap-0.5 text-[10px] font-black text-slate-400 uppercase mb-2 block">
-                            Disc %
-                          </label>
-                          <input 
-                            type="text"
-                            inputMode="decimal"
-                            placeholder="0"
-                            value={item.discountPercent || ''} 
-                            onWheel={handleWheelBlur}
-                            className="w-full bg-slate-50 rounded-lg p-2 text-center font-bold outline-none border border-slate-200 text-slate-800 text-sm" 
-                            onChange={(e) => updateItem(index, 'discountPercent', e.target.value)} 
-                          />
-                        </div>
+                    {/* Row 2 — Qty / Price / Discount / Total / Delete */}
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
 
-                        {/* 5. Discount Value Field */}
-                        <div className="md:col-span-2">
-                          <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Disc Amt (₹)</label>
-                          <input 
-                            type="text"
-                            inputMode="decimal"
-                            placeholder="0.00"
-                            value={item.discountValue || ''} 
-                            onWheel={handleWheelBlur}
-                            className="w-full bg-slate-50 rounded-lg p-2 text-right font-bold outline-none border border-slate-200 text-slate-800 text-sm" 
-                            onChange={(e) => updateItem(index, 'discountValue', e.target.value)} 
-                          />
-                        </div>
+                      {/* Quantity Field */}
+                      <div className="md:col-span-1">
+                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Qty</label>
+                        <input 
+                          required
+                          type="text"
+                          inputMode="decimal"
+                          list={`dynamic-qty-${index}`}
+                          placeholder="0"
+                          value={item.qty} 
+                          onWheel={handleWheelBlur}
+                          className="w-full bg-slate-50 rounded-lg p-2 text-center font-black outline-none border border-slate-200 text-slate-800 text-sm" 
+                          onChange={(e) => updateItem(index, 'qty', e.target.value)} 
+                        />
+                        <datalist id={`dynamic-qty-${index}`}>
+                          {dynamicOptions.quantities.map((qtyVal) => (
+                            <option key={qtyVal} value={qtyVal} />
+                          ))}
+                        </datalist>
+                      </div>
 
-                        {/* 6. Computed Item Total Container */}
-                        <div className="md:col-span-2">
-                          <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Item Total</label>
-                          <div className="p-2 text-right font-black text-orange-600 bg-orange-50 rounded-lg border border-orange-100 text-sm">
-                            ₹{netAmount.toLocaleString('en-IN')}
-                          </div>
-                        </div>
+                      {/* Unit Price Field */}
+                      <div className="md:col-span-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Unit Price (₹)</label>
+                        <input 
+                          required
+                          type="text"
+                          inputMode="decimal"
+                          list={`dynamic-price-${index}`}
+                          placeholder="0.00"
+                          value={item.price} 
+                          onWheel={handleWheelBlur}
+                          className="w-full bg-slate-50 rounded-lg p-2 text-right font-black outline-none border border-slate-200 text-slate-800 text-sm" 
+                          onChange={(e) => updateItem(index, 'price', e.target.value)} 
+                        />
+                        <datalist id={`dynamic-price-${index}`}>
+                          {dynamicOptions.prices.map((priceVal, idx) => (
+                            <option key={idx} value={priceVal}>₹{Number(priceVal).toLocaleString('en-IN')}</option>
+                          ))}
+                        </datalist>
+                      </div>
 
-                        {/* 7. Action Button Block */}
-                        <div className="md:col-span-1 text-center">
-                          {formData.items.length > 1 && (
-                            <button 
-                              type="button" 
-                              onClick={() => removeItem(index)} 
-                              className="p-2 text-slate-300 hover:text-red-500 rounded-full transition-all"
-                            >
-                              <Trash2 size={20} />
-                            </button>
-                          )}
+                      {/* Discount Percent Field */}
+                      <div className="md:col-span-2">
+                        <label className="flex items-center gap-0.5 text-[10px] font-black text-slate-400 uppercase mb-2 block">
+                          Disc %
+                        </label>
+                        <input 
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="0"
+                          value={item.discountPercent || ''} 
+                          onWheel={handleWheelBlur}
+                          className="w-full bg-slate-50 rounded-lg p-2 text-center font-bold outline-none border border-slate-200 text-slate-800 text-sm" 
+                          onChange={(e) => updateItem(index, 'discountPercent', e.target.value)} 
+                        />
+                      </div>
+
+                      {/* Discount Value Field */}
+                      <div className="md:col-span-2">
+                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Disc Amt (₹)</label>
+                        <input 
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          value={item.discountValue || ''} 
+                          onWheel={handleWheelBlur}
+                          className="w-full bg-slate-50 rounded-lg p-2 text-right font-bold outline-none border border-slate-200 text-slate-800 text-sm" 
+                          onChange={(e) => updateItem(index, 'discountValue', e.target.value)} 
+                        />
+                      </div>
+
+                      {/* Computed Item Total Container */}
+                      <div className="md:col-span-4">
+                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Item Total</label>
+                        <div className="p-2 text-right font-black text-orange-600 bg-orange-50 rounded-lg border border-orange-100 text-sm">
+                          ₹{netAmount.toLocaleString('en-IN')}
                         </div>
+                      </div>
+
+                      {/* Action Button Block */}
+                      <div className="md:col-span-1 text-center">
+                        {formData.items.length > 1 && (
+                          <button 
+                            type="button" 
+                            onClick={() => removeItem(index)} 
+                            className="p-2 text-slate-300 hover:text-red-500 rounded-full transition-all"
+                          >
+                            <Trash2 size={20} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );

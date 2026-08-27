@@ -551,8 +551,10 @@ const handleDownloadCustomerReport = async (user) => {
       leftY += LH;
       doc.text(`Customer Service Rep : ${order.customerServiceRep || "-"}`, 14, leftY);
 
+      // ── Item rows now include HSN CODE ──
       const tableRows = order.items.map((item) => [
         item.articleNo || "-",
+        item.hsnCode || "90212900",
         item.description,
         item.qty,
         item.price,
@@ -564,11 +566,14 @@ const handleDownloadCustomerReport = async (user) => {
 
       autoTable(doc, {
         startY: 155,
-        head: [["ART. NO", "DESCRIPTION", "QTY", "PRICE", "DISC (%)", "DISC VALUE", "Total Amount", "GST %"]],
+        head: [["ART. NO", "HSN CODE", "DESCRIPTION", "QTY", "PRICE", "DISC (%)", "DISC VALUE", "Total Amount", "GST %"]],
         body: tableRows,
         theme: "plain",
         headStyles: { fillColor: ORANGE, textColor: WHITE, halign: "center" },
         bodyStyles: { fontSize: 8.5, halign: "center", cellPadding: 3 },
+        columnStyles: {
+          2: { halign: "left" }, // Description column stays left-aligned & readable
+        },
         didDrawCell: (data) => {
           if (data.section === "body") {
             doc.setDrawColor(...ORANGE);
