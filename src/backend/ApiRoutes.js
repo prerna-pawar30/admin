@@ -131,7 +131,10 @@ export const API_ROUTES = {
     // Return & Refund Routes
     GET_RETURN_REQUESTS: `${FULL_API_PATH}/order/return-req/get`,
     UPDATE_RETURN_STATUS: (orderId, requestId) => `${FULL_API_PATH}/order/return/update/status/${orderId}/${requestId}`,
-    EXECUTE_REFUND: (orderId) => `${FULL_API_PATH}/order/refund/complete/admin/${orderId}`,
+     EXECUTE_REFUND: (orderId) => `${FULL_API_PATH}/order/refund/complete/admin/${orderId}`,
+
+    SETTLE_RETURN_CREDIT: (orderId) => `${FULL_API_PATH}/order/return/credit-settle/${orderId}`,
+    GET_CREDIT_NOTES: `${FULL_API_PATH}/order/credit-notes/get`,
   },
 
   CONTACT: {
@@ -185,6 +188,14 @@ INVOICE: {
   PRODUCT_REVIEW: {
     GET_ALL: `${FULL_API_PATH}/product-review/get-all`,
     DELETE: (id) => `${FULL_API_PATH}/product-review/delete/${id}`,
+  },
+
+  TESTIMONIAL: {
+    CREATE: `${FULL_API_PATH}/testimonial/create`,
+    GET_ALL: `${FULL_API_PATH}/testimonial/get-all`,
+    GET_BY_ID: (id) => `${FULL_API_PATH}/testimonial/get/${id}`,
+    UPDATE: (id) => `${FULL_API_PATH}/testimonial/update/${id}`,
+    DELETE: (id) => `${FULL_API_PATH}/testimonial/delete/${id}`,
   },
 
 NOTIFICATION: {

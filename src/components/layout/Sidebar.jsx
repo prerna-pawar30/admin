@@ -18,10 +18,12 @@ import {
   HiOutlineBell,
   HiOutlineGift,
   HiOutlineArrowCircleLeft,
+   HiOutlineDocumentText,
   HiChevronLeft,
   HiChevronRight,
   HiX,
   HiOutlineMicrophone,
+  HiOutlineStar,
 } from "react-icons/hi";
 
 // ─── Injected styles (no external CSS file needed) ───────────────────────────
@@ -436,6 +438,13 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
             </NavLink>
           )}
 
+          {/* Testimonials */}
+          <NavLink to="/crm/testimonials" className={linkClass} onClick={() => setMobileOpen(false)}>
+            <HiOutlineStar className="nav-icon text-[18px] flex-shrink-0" />
+            {!collapsed && <span>Testimonials</span>}
+            <CollapseTooltip label="Testimonials" />
+          </NavLink>
+
           {/* ── Section Label ── */}
           {!collapsed && (
             <div className="section-label pt-5 pb-2 px-3 flex items-center gap-2">
@@ -465,6 +474,15 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
               <CollapseTooltip label="Return Requests" />
             </NavLink>
           )}
+
+          {/* Credit Notes */}
+{hasPermission("sales.order.read") && (
+  <NavLink to="/sales/credit-notes" className={linkClass} onClick={() => setMobileOpen(false)}>
+    <HiOutlineDocumentText className="nav-icon text-[18px] flex-shrink-0" />
+    {!collapsed && <span>Credit Notes</span>}
+    <CollapseTooltip label="Credit Notes" />
+  </NavLink>
+)}
 
           {/* Career Management */}
           {hasAnyPermission(["hr.career.read", "hr.career.create"]) && (

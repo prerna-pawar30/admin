@@ -726,7 +726,24 @@ getReturnRequests: async () => {
     };
     const res = await apiClient.put(API_ROUTES.ORDER.EXECUTE_REFUND(orderId), payload);
     return res.data;
-  }
+  },
+
+  settleAsCredit: async (orderId, items, amount, notes = "") => {
+    const res = await apiClient.put(API_ROUTES.ORDER.SETTLE_RETURN_CREDIT(orderId), {
+      amount: Number(amount),
+      items, // [{ productName, variantName, quantity, price }]
+      notes,
+      permission: "sales.order.update",
+    });
+    return res.data;
+  },
+};
+
+export const CreditNoteService = {
+  getAll: async (search = "") => {
+    const res = await apiClient.get(API_ROUTES.ORDER.GET_CREDIT_NOTES, { params: { search } });
+    return res.data; // poora { success, message, data: { creditNotes, summary } }
+  },
 };
 
 export const ContactService = {
@@ -1211,6 +1228,60 @@ export const ReviewService = {
   }
 };
 
+
+export const TestimonialService = {
+  // 1. Fetch all testimonials (paginated + optional filters)
+  getAllTestimonials: async ({ page = 1, limit = 10, isActive, search = "" } = {}) => {
+    try {
+      const params = { page, limit };
+      if (typeof isActive === "boolean") params.isActive = isActive;
+      if (search) params.search = search;
+
+      const res = await apiClient.get(API_ROUTES.TESTIMONIAL.GET_ALL, { params });
+      const data = res.data?.data || {};
+
+      return {
+        testimonials: data.testimonials || [],
+        pagination: data.pagination || {
+          totalItems: 0,
+          totalPages: 1,
+          currentPage: page,
+          limit,
+        },
+      };
+    } catch (error) {
+      console.error("TestimonialService Fetch All Error:", error);
+      return {
+        testimonials: [],
+        pagination: { totalItems: 0, totalPages: 1, currentPage: 1, limit },
+      };
+    }
+  },
+
+  // 2. Fetch a single testimonial by testimonialId
+  getTestimonialById: async (id) => {
+    const res = await apiClient.get(API_ROUTES.TESTIMONIAL.GET_BY_ID(id));
+    return res.data?.data || res.data;
+  },
+
+  // 3. Create a new testimonial
+  createTestimonial: async (payload) => {
+    const res = await apiClient.post(API_ROUTES.TESTIMONIAL.CREATE, payload);
+    return res.data;
+  },
+
+  // 4. Update a testimonial (visibility toggle, display order, content, ...)
+  updateTestimonial: async (id, payload) => {
+    const res = await apiClient.put(API_ROUTES.TESTIMONIAL.UPDATE(id), payload);
+    return res.data;
+  },
+
+  // 5. Delete a testimonial
+  deleteTestimonial: async (id) => {
+    const res = await apiClient.delete(API_ROUTES.TESTIMONIAL.DELETE(id));
+    return res.data;
+  },
+};
 
 export const NotificationService = {
 

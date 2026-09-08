@@ -36,6 +36,7 @@ const ForgotPassword = lazy(() => import("../components/auth/forgot.jsx"));
 const ResetPassword = lazy(() => import("../components/auth/reset.jsx"));
 const Profile = lazy(() => import("../components/employee/profile.jsx"));
 const ReturnRequestsPage = lazy(() => import("../components/product/return-order/ReturnRequestsPage.jsx"));
+const EcommerceCreditNotesPage = lazy(() => import("../components/product/EcommerceCreditNotesPage.jsx")); // ⬅️ NAYI LINE
 const Career = lazy(() => import("../components/career/career.jsx"));
 const JobListingPage = lazy(() => import("../components/career/edit-jobs/JobListingPage.jsx"));
 const Careerapplications = lazy(() => import("../components/career/career-applications/career-application.jsx"));
@@ -45,6 +46,7 @@ const UpdateBlog = lazy(() => import("../components/blogs/blog-list/UpdateBlog.j
 const InvoiceListPage = lazy(() => import("../components/invoice/invoice-list-page/InvoiceListPage.jsx"));
 const InvoiceFormPage = lazy(() => import("../components/invoice/InvoiceFormPage.jsx"));
 const ReviewsList = lazy(() => import("../components/reviews/ReviewsList.jsx"));
+const TestimonialsPage = lazy(() => import("../components/testimonial/TestimonialsPage.jsx"));
 const AdminTaskPage = lazy(() => import("../components/tasks/admin-tasks/AdminTaskPage.jsx"));
 const TaskDashboard = lazy(() => import("../components/tasks/employee-tasks/TaskDashboard.jsx"));
 const AppRoutes = ({ isAppLoading }) => {
@@ -88,6 +90,7 @@ const AppRoutes = ({ isAppLoading }) => {
         <Route path="sales">
           <Route path="tracking" element={<ProductTracking />} />
           <Route path="returns" element={<ReturnRequestsPage />} />
+          <Route path="credit-notes" element={<EcommerceCreditNotesPage />} /> 
           <Route path="coupons" element={<CouponManager />} />
           <Route path="invoice-list" element={<InvoiceListPage />} />
           <Route path="create-invoice" element={<InvoiceFormPage />} />
@@ -110,6 +113,7 @@ const AppRoutes = ({ isAppLoading }) => {
           <Route path="inquiries" element={<InquiryPage />} />
           <Route path="customers" element={<UserDetails />} />
           <Route path="reviews" element={<ReviewsList />} />
+          <Route path="testimonials" element={<TestimonialsPage />} />
           <Route path="scanbridge" element={<ScanbridgePage />} />
           <Route path="contacts" element={<ContactLibrary />} />
         </Route>

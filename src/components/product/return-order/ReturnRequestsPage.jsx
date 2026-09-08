@@ -34,8 +34,19 @@ const ReturnRequestsPage = () => {
 
       if (statusRes.success) {
         if (formData.status === 'approved') {
-          await ReturnService.executeRefund(group.orderId, formData.refundAmount);
-          Swal.fire({ icon: "success", title: "Claim Approved", text: "Refund transaction initiated via standard node routing gateway.", confirmButtonColor: "#0f172a" });
+          if (formData.refundMethod === 'credit_note') {
+            const creditItems = (group.items || []).map((i) => ({
+              productName: i.productName,
+              variantName: i.variantName || "",
+              quantity: i.quantity,
+              price: i.price,
+            }));
+            await ReturnService.settleAsCredit(group.orderId, creditItems, formData.refundAmount);
+            Swal.fire({ icon: "success", title: "Credit Note Issued", text: "Amount recorded as store credit for the customer.", confirmButtonColor: "#0f172a" });
+          } else {
+            await ReturnService.executeRefund(group.orderId, formData.refundAmount);
+            Swal.fire({ icon: "success", title: "Claim Approved", text: "Refund transaction initiated via standard node routing gateway.", confirmButtonColor: "#0f172a" });
+          }
         } else {
           Swal.fire({ icon: "info", title: "Claim Declined", text: "Request documentation successfully labeled as rejected.", confirmButtonColor: "#0f172a" });
         }
@@ -77,7 +88,6 @@ const ReturnRequestsPage = () => {
             `).join('')}
           </div>
 
-          <!-- Financial Calculation Core Card -->
           <div class="bg-slate-950 rounded-2xl p-4 mb-4 text-white shadow-md">
             <div class="flex justify-between items-center mb-2 opacity-60 text-[10px] font-bold uppercase tracking-wider">
                <span>Original Gross Value</span>
@@ -103,6 +113,14 @@ const ReturnRequestsPage = () => {
               <option value="no_stock_update">✖ Approve & Quarantine Stock (Damaged / Faulty)</option>
             </select>
           </div>
+
+          <div class="mt-3">
+            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1.5 ml-1">Refund Method</label>
+            <select id="refund-method" class="swal2-select !m-0 !w-full !text-xs !rounded-xl !border-slate-200 !py-2.5 !font-bold !text-slate-700">
+              <option value="instant">💳 Instant Refund (Payment Gateway)</option>
+              <option value="credit_note">🎟 Store Credit (Customer will use next time)</option>
+            </select>
+          </div>
         </div>
       `,
       showCancelButton: true,
@@ -125,6 +143,7 @@ const ReturnRequestsPage = () => {
         return {
           status: "approved",
           permission: document.getElementById('inventory-action').value,
+          refundMethod: document.getElementById('refund-method').value,
           refundAmount: totalRefundAmount,
           items: group.items?.map(i => ({ 
             productId: i.productId, 
@@ -202,7 +221,6 @@ const ReturnRequestsPage = () => {
             </div>
           )}
 
-          {/* Navigation Controls Block Footer */}
           {totalPages > 1 && (
             <div className="px-6 lg:px-8 py-4 border-t border-slate-100 flex justify-between items-center bg-slate-50/40">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
