@@ -18,7 +18,6 @@ import {
   HiOutlineBell,
   HiOutlineGift,
   HiOutlineArrowCircleLeft,
-   HiOutlineDocumentText,
   HiChevronLeft,
   HiChevronRight,
   HiX,
@@ -474,15 +473,6 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
               <CollapseTooltip label="Return Requests" />
             </NavLink>
           )}
-
-          {/* Credit Notes */}
-{hasPermission("sales.order.read") && (
-  <NavLink to="/sales/credit-notes" className={linkClass} onClick={() => setMobileOpen(false)}>
-    <HiOutlineDocumentText className="nav-icon text-[18px] flex-shrink-0" />
-    {!collapsed && <span>Credit Notes</span>}
-    <CollapseTooltip label="Credit Notes" />
-  </NavLink>
-)}
 
           {/* Career Management */}
           {hasAnyPermission(["hr.career.read", "hr.career.create"]) && (

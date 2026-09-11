@@ -132,9 +132,6 @@ export const API_ROUTES = {
     GET_RETURN_REQUESTS: `${FULL_API_PATH}/order/return-req/get`,
     UPDATE_RETURN_STATUS: (orderId, requestId) => `${FULL_API_PATH}/order/return/update/status/${orderId}/${requestId}`,
      EXECUTE_REFUND: (orderId) => `${FULL_API_PATH}/order/refund/complete/admin/${orderId}`,
-
-    SETTLE_RETURN_CREDIT: (orderId) => `${FULL_API_PATH}/order/return/credit-settle/${orderId}`,
-    GET_CREDIT_NOTES: `${FULL_API_PATH}/order/credit-notes/get`,
   },
 
   CONTACT: {

@@ -36,7 +36,6 @@ const ForgotPassword = lazy(() => import("../components/auth/forgot.jsx"));
 const ResetPassword = lazy(() => import("../components/auth/reset.jsx"));
 const Profile = lazy(() => import("../components/employee/profile.jsx"));
 const ReturnRequestsPage = lazy(() => import("../components/product/return-order/ReturnRequestsPage.jsx"));
-const EcommerceCreditNotesPage = lazy(() => import("../components/product/EcommerceCreditNotesPage.jsx")); // ⬅️ NAYI LINE
 const Career = lazy(() => import("../components/career/career.jsx"));
 const JobListingPage = lazy(() => import("../components/career/edit-jobs/JobListingPage.jsx"));
 const Careerapplications = lazy(() => import("../components/career/career-applications/career-application.jsx"));
@@ -90,7 +89,6 @@ const AppRoutes = ({ isAppLoading }) => {
         <Route path="sales">
           <Route path="tracking" element={<ProductTracking />} />
           <Route path="returns" element={<ReturnRequestsPage />} />
-          <Route path="credit-notes" element={<EcommerceCreditNotesPage />} /> 
           <Route path="coupons" element={<CouponManager />} />
           <Route path="invoice-list" element={<InvoiceListPage />} />
           <Route path="create-invoice" element={<InvoiceFormPage />} />

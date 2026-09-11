@@ -727,23 +727,6 @@ getReturnRequests: async () => {
     const res = await apiClient.put(API_ROUTES.ORDER.EXECUTE_REFUND(orderId), payload);
     return res.data;
   },
-
-  settleAsCredit: async (orderId, items, amount, notes = "") => {
-    const res = await apiClient.put(API_ROUTES.ORDER.SETTLE_RETURN_CREDIT(orderId), {
-      amount: Number(amount),
-      items, // [{ productName, variantName, quantity, price }]
-      notes,
-      permission: "sales.order.update",
-    });
-    return res.data;
-  },
-};
-
-export const CreditNoteService = {
-  getAll: async (search = "") => {
-    const res = await apiClient.get(API_ROUTES.ORDER.GET_CREDIT_NOTES, { params: { search } });
-    return res.data; // poora { success, message, data: { creditNotes, summary } }
-  },
 };
 
 export const ContactService = {
