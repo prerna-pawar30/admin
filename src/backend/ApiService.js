@@ -165,6 +165,23 @@ export const EmployeeProfileService = {
   deleteDocument: async (documentId) => (await apiClient.delete(API_ROUTES.EMPLOYEE_PROFILE.DOCUMENT_DELETE(documentId))).data,
 };
 
+/** Company documents (HR policy, agreements, NDA): read, fill "My information", sign, manage templates. */
+export const CompanyDocumentService = {
+  // -> { documents, info, saved, updatedAt, infoComplete, fields, canManage }
+  listMine: async () => (await apiClient.get(API_ROUTES.COMPANY_DOCUMENTS.MY_LIST)).data,
+  getMyInfo: async () => (await apiClient.get(API_ROUTES.COMPANY_DOCUMENTS.MY_INFO)).data,
+  saveMyInfo: async (body) => (await apiClient.put(API_ROUTES.COMPANY_DOCUMENTS.MY_INFO, body)).data,
+  // -> { title, content, signature, signedCopy, infoComplete, missingFields, expectedName }
+  getMine: async (templateId) => (await apiClient.get(API_ROUTES.COMPANY_DOCUMENTS.MY_DOCUMENT(templateId))).data,
+  sign: async (templateId, signedName) => (await apiClient.post(API_ROUTES.COMPANY_DOCUMENTS.SIGN(templateId), { signedName })).data,
+  // admin (company.document.manage)
+  listTemplates: async () => (await apiClient.get(API_ROUTES.COMPANY_DOCUMENTS.TEMPLATES)).data,
+  createTemplate: async (body) => (await apiClient.post(API_ROUTES.COMPANY_DOCUMENTS.TEMPLATES, body)).data,
+  updateTemplate: async (templateId, body) => (await apiClient.put(API_ROUTES.COMPANY_DOCUMENTS.TEMPLATE(templateId), body)).data,
+  deleteTemplate: async (templateId) => (await apiClient.delete(API_ROUTES.COMPANY_DOCUMENTS.TEMPLATE(templateId))).data,
+  preview: async (body) => (await apiClient.post(API_ROUTES.COMPANY_DOCUMENTS.PREVIEW, { body })).data,
+};
+
 export const PermissionService = {
 
 getPermissionDashboardData: async (page = 1, limit = 6) => {
@@ -1166,17 +1183,23 @@ getCustomers: async () => {
   },
  
 
-getInvoicesByMonthYear: async (month, year, limit = 500) => {
-  try {
+// month = null -> whole year. The server returns at most 100 per page, so every page is fetched.
+getInvoicesByMonthYear: async (month, year) => {
+  const limit = 100;
+  const all = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
     const res = await apiClient.get(API_ROUTES.INVOICE.GET_BY_MONTH_YEAR, {
-      params: { month, year, limit },
+      params: { ...(month ? { month } : {}), year, limit, page },
     });
     const data = res.data?.data;
-    return data?.invoices || data || [];
-  } catch (error) {
-    console.error("InvoiceService Fetch Month/Year Error:", error);
-    return [];
-  }
+    const items = data?.invoices || (Array.isArray(data) ? data : []);
+    all.push(...items);
+    totalPages = Number(data?.pagination?.totalPages) || 1;
+    page += 1;
+  } while (page <= totalPages && page <= 200);
+  return all;
 },
 
  // In ApiService.js / InvoiceService

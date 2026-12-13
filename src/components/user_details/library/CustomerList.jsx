@@ -27,7 +27,8 @@ const CustomerList = () => {
       const responseData = await CustomerService.getAllCustomers(page, itemsPerPage);
       if (responseData?.success && responseData?.data) {
         setCustomers(responseData.data.users || []);
-        setTotalRecords(responseData.data.pagination?.totalUsers || 0);
+        const pagination = responseData.data.pagination || {};
+        setTotalRecords(pagination.totalItems ?? pagination.totalUsers ?? 0);
       } else {
         setCustomers([]);
         setTotalRecords(0);

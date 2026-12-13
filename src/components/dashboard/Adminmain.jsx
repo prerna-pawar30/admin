@@ -1,175 +1,147 @@
-import React, { useState, useEffect, useMemo } from 'react';
+/**
+ * LibraryDistribution (replaces FinalAnalyticsDashboard) — which brand libraries get downloaded.
+ * API: GET /api/v1/librarylog/dashboard?category=GEN&days=30 → { total, data: [...] }
+ * Uses AnalyticsService.getLibraryStats(category, days) → [{ brandName, usageCount }]
+ */
+import React, { useState, useEffect, useMemo } from "react";
+import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip } from "chart.js";
+import { Bar } from "react-chartjs-2";
+import { AnalyticsService } from "../../backend/ApiService";
+import { Library, Download, Crown, Percent, FolderOpen } from "lucide-react";
 import {
-  Chart as ChartJS, CategoryScale, LinearScale, BarElement,
-  Tooltip, Legend
-} from 'chart.js';
-import { Bar } from 'react-chartjs-2';
-import { AnalyticsService } from '../../backend/ApiService';
-import { BarChart3, Clock, TrendingUp, AlertCircle, Loader2 } from 'lucide-react';
+  BRAND, BRAND_DARK, INK2, INK3, GRID, tooltipStyle,
+  fmtNum, fmtCompact, pct,
+  SectionHeader, Kpi, Segmented, EmptyState, LoadingOverlay,
+} from "./analyticsUi";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
+ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip);
 
-// ─── Shared token constants ────────────────────────────────────────────────────
-const ORANGE   = '#e65100';
-const ORANGE2  = '#fb923c';
-const ORANGE3  = '#fed7aa';
-const SLATE    = '#1e293b';
-const SLATE2   = '#475569';
-const SLATE3   = '#94a3b8';
+// Same names your brand files use (General / Screw-Retained / Abutment-Level)
+const CATEGORIES = [
+  { value: "GEN", label: "General" },
+  { value: "SCR", label: "Screw-Retained" },
+  { value: "ABT", label: "Abutment-Level" },
+];
+const TIMEFRAMES = [
+  { value: "7", label: "7D" },
+  { value: "30", label: "30D" },
+  { value: "90", label: "90D" },
+];
+const ROW = 34;
 
-const BAR_COLORS = [ORANGE, ORANGE2, ORANGE3, SLATE, SLATE2, SLATE3, '#cbd5e1', '#e2e8f0'];
+// Value at the end of each bar
+const endLabels = {
+  id: "endLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    const meta = chart.getDatasetMeta(0);
+    ctx.save();
+    ctx.font = "600 11px Inter, system-ui, sans-serif";
+    ctx.fillStyle = "#0f172a";
+    ctx.textBaseline = "middle";
+    meta.data.forEach((bar, i) => ctx.fillText(fmtNum(chart.data.datasets[0].data[i]), bar.x + 6, bar.y));
+    ctx.restore();
+  },
+};
 
-const FinalAnalyticsDashboard = () => {
-  const [category, setCategory]     = useState('GEN');
-  const [timeframe, setTimeframe]   = useState('30');
-  const [displayData, setDisplayData] = useState([]);
-  const [loading, setLoading]       = useState(true);
+const LibraryDistribution = () => {
+  const [category, setCategory] = useState("GEN");
+  const [timeframe, setTimeframe] = useState("30");
+  const [raw, setRaw] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchStats = async () => {
+    let cancelled = false;
+    (async () => {
       setLoading(true);
       try {
-        const groupedData = await AnalyticsService.getLibraryStats(category, timeframe);
-        setDisplayData(groupedData);
+        const res = await AnalyticsService.getLibraryStats(category, timeframe);
+        if (!cancelled) setRaw(Array.isArray(res) ? res : res?.data || []);
       } catch (err) {
-        console.error('Dashboard Fetch Error:', err);
+        console.error("Dashboard Fetch Error:", err);
+        if (!cancelled) setRaw([]);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    };
-    fetchStats();
+    })();
+    return () => { cancelled = true; };
   }, [category, timeframe]);
 
-  const chartConfig = useMemo(() => ({
-    labels: displayData.map(item => item.brandName),
+  const rows = useMemo(
+    () =>
+      raw
+        .map((r) => ({ name: r.brandName ?? r.name ?? r._id ?? "Unknown", count: Number(r.usageCount ?? r.count ?? r.total ?? 0) }))
+        .sort((a, b) => b.count - a.count),
+    [raw]
+  );
+  const total = rows.reduce((a, r) => a + r.count, 0);
+  const top = rows[0];
+  const catLabel = CATEGORIES.find((c) => c.value === category)?.label;
+
+  const chartData = {
+    labels: rows.map((r) => r.name),
     datasets: [{
-      label: 'Usage Count',
-      data: displayData.map(item => item.usageCount),
-      backgroundColor: displayData.map((_, i) => BAR_COLORS[i % BAR_COLORS.length]),
-      borderWidth: 0,
-      borderRadius: 10,
-      barThickness: 30,
-    }]
-  }), [displayData]);
+      data: rows.map((r) => r.count),
+      backgroundColor: BRAND,
+      hoverBackgroundColor: BRAND_DARK,
+      borderRadius: 4,
+      borderSkipped: "start",
+      barThickness: 14,
+    }],
+  };
 
   const options = {
+    indexAxis: "y",
     responsive: true,
     maintainAspectRatio: false,
+    layout: { padding: { right: 48 } },
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: SLATE,
-        padding: 12,
-        cornerRadius: 10,
-        titleFont: { size: 12, weight: 'bold', family: "'Plus Jakarta Sans', sans-serif" },
-        bodyFont: { size: 11 },
-      }
+        ...tooltipStyle,
+        callbacks: { label: (ctx) => [`Downloads: ${fmtNum(ctx.raw)}`, `Share: ${pct(ctx.raw, total)}%`] },
+      },
     },
     scales: {
-      y: {
-        beginAtZero: true,
-        grid: { color: 'rgba(0,0,0,0.04)' },
-        ticks: { font: { size: 10, weight: '700' }, color: SLATE3 }
-      },
-      x: {
-        grid: { display: false },
-        ticks: { font: { size: 10, weight: '700' }, color: SLATE2 }
-      }
-    }
+      x: { beginAtZero: true, grid: { color: GRID }, border: { display: false }, ticks: { color: INK3, font: { size: 10 }, callback: (v) => fmtCompact(v) } },
+      y: { grid: { display: false }, border: { display: false }, ticks: { color: INK2, font: { size: 12, weight: "600" } } },
+    },
   };
 
-  const totalInteractions = displayData.reduce((a, c) => a + c.usageCount, 0);
-
   return (
-    <div>
+    <div className="w-full space-y-5">
+      <SectionHeader
+        title="Library downloads"
+        subtitle={`Which brand libraries customers use · ${catLabel}, last ${timeframe} days`}
+        right={<Segmented ariaLabel="Timeframe" value={timeframe} onChange={setTimeframe} options={TIMEFRAMES} />}
+      />
 
-      {/* Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        {/* Category tabs */}
-        <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
-          {['GEN', 'SCR', 'ABT'].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className="px-4 py-1.5 rounded-lg transition-all duration-200"
-              style={{
-                fontSize: '10px',
-                fontWeight: '700',
-                background: category === cat ? '#fff' : 'transparent',
-                color: category === cat ? SLATE : SLATE3,
-                border: category === cat ? `0.5px solid rgba(0,0,0,0.1)` : 'none',
-                boxShadow: category === cat ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                cursor: 'pointer',
-              }}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+      <Segmented ariaLabel="Library category" value={category} onChange={setCategory} options={CATEGORIES} />
 
-        {/* Timeframe */}
-        <div className="relative flex items-center">
-          <Clock size={13} className="absolute left-3 text-orange-500 pointer-events-none" />
-          <select
-            value={timeframe}
-            onChange={(e) => setTimeframe(e.target.value)}
-            className="pl-8 pr-4 py-2 rounded-xl outline-none appearance-none cursor-pointer"
-            style={{
-              fontSize: '10px',
-              fontWeight: '700',
-              background: '#fff7ed',
-              color: ORANGE,
-              border: '0.5px solid #fed7aa',
-            }}
-          >
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-            <option value="90">Last 3 months</option>
-          </select>
-        </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi loading={loading} accent icon={<Download size={12} />} label="Downloads" value={fmtNum(total)} />
+        <Kpi loading={loading} icon={<Library size={12} />} label="Brands used" value={fmtNum(rows.length)} />
+        <Kpi loading={loading} icon={<Crown size={12} />} label="Most popular" value={top?.name || "—"} />
+        <Kpi loading={loading} icon={<Percent size={12} />} label="Top brand share" value={top ? `${pct(top.count, total)}%` : "—"} />
       </div>
 
-      {/* Chart */}
-      <div className="relative h-[260px] w-full">
-        {loading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10 backdrop-blur-sm rounded-2xl">
-            <Loader2 className="animate-spin text-orange-500" size={28} />
+      <div className="relative">
+        <LoadingOverlay show={loading} />
+        {!loading && rows.length === 0 ? (
+          <EmptyState
+            className="h-[260px]"
+            icon={<FolderOpen size={20} />}
+            title={`No ${catLabel} downloads in the last ${timeframe} days`}
+            text="Try a longer timeframe or another category. Downloads appear here as soon as customers fetch a library file."
+          />
+        ) : (
+          <div className="rounded-xl border border-slate-100 p-3" style={{ height: Math.max(220, rows.length * ROW + 40) }}>
+            <Bar data={chartData} options={options} plugins={[endLabels]} />
           </div>
         )}
-        {displayData.length > 0 ? (
-          <Bar data={chartConfig} options={options} />
-        ) : !loading && (
-          <div className="h-full flex flex-col items-center justify-center text-slate-300 border-2 border-dashed border-slate-100 rounded-2xl bg-slate-50/40">
-            <AlertCircle size={36} className="mb-2 opacity-30" />
-            <p style={{ fontSize: '9px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.12em' }}>
-              No matching records found
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Footer Summary */}
-      <div className="grid grid-cols-3 border-t border-slate-100 mt-5 pt-4">
-        <FooterStat label="Unique brands" value={displayData.length} />
-        <FooterStat label="Most popular" value={displayData[0]?.brandName || '—'} highlight />
-        <FooterStat label="Total interactions" value={totalInteractions.toLocaleString()} />
       </div>
     </div>
   );
 };
 
-function FooterStat({ label, value, highlight }) {
-  return (
-    <div className={`text-center px-3 ${highlight ? 'border-x border-slate-100' : ''}`}>
-      <p style={{ fontSize: '8px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.15em', color: '#94a3b8', marginBottom: '4px' }}>
-        {label}
-      </p>
-      <p style={{ fontSize: '16px', fontWeight: '700', color: highlight ? ORANGE : '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-        {value}
-      </p>
-    </div>
-  );
-}
-
-const ORANGE_CONST = '#e65100';
-export default FinalAnalyticsDashboard;
+export default LibraryDistribution;

@@ -129,6 +129,7 @@ const statusOf = (inv, f) => {
 };
 
 // ─── PDF Builder ──────────────────────────────────────────────────────────────
+// month = 1-12 for a monthly ledger, null for the whole year (Jan - Dec)
 const generateStatementPdf = async (rawInvoices, month, year) => {
   const invoices = [...rawInvoices].sort((a, b) => new Date(b.invoiceDate) - new Date(a.invoiceDate));
 
@@ -141,8 +142,11 @@ const generateStatementPdf = async (rawInvoices, month, year) => {
   const M  = 14;
   const W  = PW - 2 * M;                         // 269
 
-  const monthName  = MONTH_NAMES[month - 1];
-  const monthShort = MONTH_SHORT[month - 1];
+  const isYearly    = !month;
+  const periodLabel = isYearly ? `Year ${year}` : `${MONTH_NAMES[month - 1]} ${year}`;
+  const periodRange = isYearly
+    ? `01 Jan ${year} - 31 Dec ${year}`
+    : `01 ${MONTH_SHORT[month - 1]} ${year} - ${lastDayOf(month, year)} ${MONTH_SHORT[month - 1]} ${year}`;
   const seller     = invoices[0]?.seller || {};
   const sellerGstin = String(seller.gstin || "").toUpperCase();
 
@@ -228,9 +232,9 @@ const generateStatementPdf = async (rawInvoices, month, year) => {
   doc.setFillColor(...ORA);
   doc.rect(M, 37, 1.8, 21, "F");
   doc.setFont("helvetica", "bold").setFontSize(12.5).setTextColor(0);
-  doc.text(`Monthly Sales Ledger - ${monthName} ${year}`, 20, 42);
+  doc.text(isYearly ? `Yearly Sales Ledger - ${year}` : `Monthly Sales Ledger - ${periodLabel}`, 20, 42);
   doc.setFont("helvetica", "normal").setFontSize(8.3).setTextColor(85, 85, 85);
-  doc.text(`All Customers (${customerCount})   |   Period: 01 ${monthShort} ${year} - ${lastDayOf(month, year)} ${monthShort} ${year}`, 20, 48);
+  doc.text(`All Customers (${customerCount})   |   Period: ${periodRange}`, 20, 48);
   if (sellerGstin) {
     const st = STATES[sellerGstin.slice(0, 2)];
     doc.text(`Seller GSTIN: ${sellerGstin}${st ? `   |   State: ${st} (${sellerGstin.slice(0, 2)})` : ""}`, 20, 53);
@@ -400,6 +404,47 @@ const generateStatementPdf = async (rawInvoices, month, year) => {
     didDrawPage: decorate,
   });
 
+  /* ══════════ MONTH-WISE SUMMARY (yearly ledger only) ══════════ */
+  if (isYearly) {
+    const months = MONTH_NAMES.map(() => ({ n: 0, taxable: 0, tax: 0, total: 0, paid: 0, balance: 0 }));
+    invoices.forEach((inv, i) => {
+      if (!active[i] || !inv.invoiceDate) return;
+      const row = months[new Date(inv.invoiceDate).getMonth()];
+      const f = figs[i];
+      row.n += 1; row.taxable += f.taxable; row.tax += f.tax; row.total += f.total; row.paid += f.paid; row.balance += f.balance;
+    });
+    let my = doc.lastAutoTable.finalY + 8;
+    if (my + 40 > PH - BOTTOM) { doc.addPage(); decorate(); my = TOP_NEXT; }
+    doc.setFont("helvetica", "bold").setFontSize(9).setTextColor(...ORA);
+    doc.text("MONTH-WISE SUMMARY", M, my);
+    doc.setDrawColor(...ORA).setLineWidth(0.3);
+    doc.line(M + doc.getTextWidth("MONTH-WISE SUMMARY") + 3, my - 1.2, PW - M, my - 1.2);
+    autoTable(doc, {
+      startY: my + 3,
+      theme: "plain",
+      margin: { left: M, right: M, top: TOP_NEXT, bottom: BOTTOM },
+      head: [["Month", "Invoices", "Net Value (before GST)", "GST", "Gross Value (after GST)", "Received", "Balance"]],
+      body: months.map((r, i) => [`${MONTH_NAMES[i]} ${year}`, r.n || "-", num(r.taxable), num(r.tax), num(r.total), num(r.paid), num(r.balance)]),
+      foot: [["Total", activeInv.length, num(T.taxable), num(T.tax), num(T.total), num(T.paid), num(T.balance)]],
+      showFoot: "lastPage",
+      headStyles: { fillColor: [252, 236, 222], textColor: [120, 60, 20], fontSize: 6.8, fontStyle: "bold", cellPadding: 2 },
+      bodyStyles: { fontSize: 7, textColor: TEXT, cellPadding: 2 },
+      footStyles: { fillColor: [245, 240, 235], textColor: [0, 0, 0], fontSize: 7, fontStyle: "bold", cellPadding: 2 },
+      columnStyles: { 0: { fontStyle: "bold" }, 1: { halign: "center" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" } },
+      didParseCell: (d) => {
+        const c = d.column.index;
+        if (d.section !== "body") d.cell.styles.halign = c >= 2 ? "right" : c === 1 ? "center" : "left";
+        if (d.section === "body" && months[d.row.index].n === 0) d.cell.styles.textColor = MUTED;
+      },
+      didDrawCell: (d) => {
+        if (d.section !== "body") return;
+        doc.setDrawColor(232, 232, 232).setLineWidth(0.2);
+        doc.line(d.cell.x, d.cell.y + d.cell.height, d.cell.x + d.cell.width, d.cell.y + d.cell.height);
+      },
+      didDrawPage: decorate,
+    });
+  }
+
   /* ══════════ GST SUMMARY ══════════ */
   const rateMap = {}, hsnMap = {};
   const reg = { n: 0, taxable: 0, tax: 0, total: 0 }, unreg = { n: 0, taxable: 0, tax: 0, total: 0 };
@@ -535,15 +580,16 @@ const generateStatementPdf = async (rawInvoices, month, year) => {
   for (let p = 1; p <= pages; p++) {
     doc.setPage(p);
     doc.setFont("helvetica", "normal").setFontSize(7.5).setTextColor(...WHT);
-    doc.text(`${monthName} ${year}  |  Page ${p} of ${pages}`, PW - M, 8.5, { align: "right" });
+    doc.text(`${periodLabel}  |  Page ${p} of ${pages}`, PW - M, 8.5, { align: "right" });
   }
 
-  doc.save(`Digident_${monthName}_${year}_Ledger.pdf`);
+  doc.save(isYearly ? `Digident_${year}_Yearly_Ledger.pdf` : `Digident_${MONTH_NAMES[month - 1]}_${year}_Ledger.pdf`);
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const MonthYearPdfExport = ({ fetchInvoices }) => {
   const now = new Date();
+  const [mode,    setMode]    = useState("monthly"); // "monthly" | "yearly"
   const [month,   setMonth]   = useState(now.getMonth() + 1);
   const [year,    setYear]    = useState(now.getFullYear());
   const [loading, setLoading] = useState(false);
@@ -554,12 +600,13 @@ const MonthYearPdfExport = ({ fetchInvoices }) => {
   const handleExport = async () => {
     setLoading(true);
     try {
-      const invoices = await fetchInvoices(month, year);
+      const ledgerMonth = mode === "yearly" ? null : month;
+      const invoices = await fetchInvoices(ledgerMonth, year);
       if (!invoices || invoices.length === 0) {
-        alert(`No invoices found for ${MONTH_NAMES[month - 1]} ${year}.`);
+        alert(`No invoices found for ${ledgerMonth ? `${MONTH_NAMES[month - 1]} ${year}` : `the year ${year}`}.`);
         return;
       }
-      await generateStatementPdf(invoices, month, year);
+      await generateStatementPdf(invoices, ledgerMonth, year);
       setOpen(false);
     } catch (err) {
       console.error("PDF export failed:", err);
@@ -579,13 +626,39 @@ const MonthYearPdfExport = ({ fetchInvoices }) => {
         className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
       >
         <FileText size={16} className="text-red-500" />
-        Monthly Ledger
+        Ledger
       </button>
 
-      <Dialog open={open} onClose={() => !loading && setOpen(false)} size="sm" label="Download monthly ledger">
-        <DialogHeader icon={FileText} title="Monthly ledger" subtitle="PDF ledger with GST details of all invoices in the month" onClose={() => setOpen(false)} />
+      <Dialog open={open} onClose={() => !loading && setOpen(false)} size="sm" label="Download ledger">
+        <DialogHeader
+          icon={FileText}
+          title={mode === "yearly" ? "Yearly ledger" : "Monthly ledger"}
+          subtitle={`PDF ledger with GST details of all invoices in the ${mode === "yearly" ? "year" : "month"}`}
+          onClose={() => setOpen(false)}
+        />
         <DialogBody className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Ledger period">
+            {[
+              ["monthly", "Monthly"],
+              ["yearly", "Yearly"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={mode === key}
+                onClick={() => setMode(key)}
+                className={`h-9 rounded-lg text-sm font-semibold transition-colors ${
+                  mode === key ? "bg-white text-brand-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className={`grid gap-3 ${mode === "yearly" ? "grid-cols-1" : "grid-cols-2"}`}>
+            {mode === "monthly" && (
             <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold text-slate-600">Month</label>
               <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className={selectCls}>
@@ -594,6 +667,7 @@ const MonthYearPdfExport = ({ fetchInvoices }) => {
                 ))}
               </select>
             </div>
+            )}
             <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold text-slate-600">Year</label>
               <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={selectCls}>
@@ -608,7 +682,7 @@ const MonthYearPdfExport = ({ fetchInvoices }) => {
             <div className="min-w-0">
               <p className="text-xs text-slate-400">Ledger for</p>
               <p className="mt-0.5 truncate text-base font-bold text-white">
-                {MONTH_NAMES[month - 1]} {year}
+                {mode === "yearly" ? `January - December ${year}` : `${MONTH_NAMES[month - 1]} ${year}`}
               </p>
             </div>
             <p className="shrink-0 text-sm font-semibold text-brand-400">.pdf</p>
@@ -618,6 +692,7 @@ const MonthYearPdfExport = ({ fetchInvoices }) => {
             {[
               ["Summary", "Invoices, net value (before GST), GST, gross value (after GST), received, balance due"],
               ["Ledger", "Every invoice with customer GSTIN, discount, net value, GST, gross value, paid and balance"],
+              ...(mode === "yearly" ? [["Months", "Month-wise totals for January to December"]] : []),
               ["GST", "Rate-wise (IGST / CGST / SGST), B2B vs B2C and HSN-wise summary"],
             ].map(([k, desc]) => (
               <li key={k} className="flex items-start gap-2.5">

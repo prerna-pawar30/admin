@@ -72,6 +72,15 @@ export const API_ROUTES = {
     PAYMENT: (paymentId) => `${FULL_API_PATH}/payroll/payments/${paymentId}`,
   },
 
+  COMPANY_DOCUMENTS: {
+    MY_LIST: `${FULL_API_PATH}/company-documents/my`,
+    MY_INFO: `${FULL_API_PATH}/company-documents/my/info`,
+    MY_DOCUMENT: (templateId) => `${FULL_API_PATH}/company-documents/my/${templateId}`,
+    SIGN: (templateId) => `${FULL_API_PATH}/company-documents/my/${templateId}/sign`,
+    TEMPLATES: `${FULL_API_PATH}/company-documents/admin/templates`,
+    TEMPLATE: (templateId) => `${FULL_API_PATH}/company-documents/admin/templates/${templateId}`,
+    PREVIEW: `${FULL_API_PATH}/company-documents/admin/preview`,
+  },
   EMPLOYEE_PROFILE: {
     ME: `${FULL_API_PATH}/employee-profile/me`,
     MY_DOCUMENTS: `${FULL_API_PATH}/employee-profile/me/documents`,

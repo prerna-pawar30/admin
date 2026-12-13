@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
-import { Award, Briefcase, Calendar, Landmark, Mail, Phone, ShieldCheck, User } from "lucide-react";
+import { Award, Briefcase, Calendar, Clock3, Landmark, Mail, Phone, ShieldCheck, User } from "lucide-react";
 import { EmployeeProfileService } from "../../backend/ApiService";
 import { ROLE_LABELS } from "../../constants/UserRoles";
 import { EMPLOYMENT_TYPES, EMPTY_ADDRESS, labelFor } from "../../constants/EmployeeConstants";
@@ -8,6 +8,7 @@ import { validateMyContact } from "../../validators/EmployeeValidator";
 import { formatDateKey } from "../../utils/IstTime";
 import { PersonalStep } from "./employee-info/EmployeeInfoSteps";
 import DocumentUploader from "./employee-info/DocumentUploader";
+import CompanyDocuments from "./company-documents/CompanyDocuments";
 import { Button } from "../ui/FormField";
 import { ErrorBlock, LoadingBlock } from "../ui/StateBlock";
 
@@ -77,6 +78,10 @@ const Profile = () => {
 
   const { employee, employment, bank } = state.data;
   const isAdmin = [0, 1].includes(Number(employee.role));
+  // HR's joining date if set, otherwise the day the account was created (attendance starts there)
+  const joinedOn = employment.joiningDate || employee.accountCreatedOn;
+  const employmentMissing = !employment.designation && !employment.employmentType && !employment.reportingManager;
+  const bankMissing = !bank.bankName && !bank.accountNumber && !bank.pan && !bank.aadhaar;
 
   return (
     <div>
@@ -103,10 +108,11 @@ const Profile = () => {
           </div>
         </div>
 
-        <div className="flex gap-2" role="tablist">
+        <div className="flex flex-wrap gap-2" role="tablist">
           {[
             ["details", "My details"],
             ["documents", "My documents"],
+            ["company", "Company documents"],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -121,7 +127,9 @@ const Profile = () => {
           ))}
         </div>
 
-        {tab === "documents" ? (
+        {tab === "company" ? (
+          <CompanyDocuments />
+        ) : tab === "documents" ? (
           <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:p-8">
             <DocumentUploader employeeId={null} />
           </div>
@@ -132,16 +140,26 @@ const Profile = () => {
                 <Info icon={Mail} label="Work e-mail" value={employee.email} />
                 <Info icon={Mail} label="Personal e-mail" value={employee.personalEmail} />
                 <Info icon={Briefcase} label="Designation" value={[employment.designation, employment.department].filter(Boolean).join(" · ")} />
-                <Info icon={Calendar} label="Joined" value={employment.joiningDate ? formatDateKey(employment.joiningDate) : null} />
+                <Info
+                  icon={Calendar}
+                  label="Joined"
+                  value={joinedOn ? formatDateKey(joinedOn, { day: "2-digit", month: "short", year: "numeric" }) : null}
+                  note={!employment.joiningDate && joinedOn ? "Date the account was created" : null}
+                />
                 <Info icon={User} label="Type" value={employment.employmentType ? labelFor(EMPLOYMENT_TYPES, employment.employmentType) : null} />
                 <Info icon={User} label="Reports to" value={employment.reportingManager?.name} />
+                {employmentMissing && <PendingNote>HR has not added your designation, employment type and manager yet.</PendingNote>}
               </Card>
               <Card title="Bank (masked)" icon={Landmark}>
                 <Info icon={Landmark} label="Bank" value={[bank.bankName, bank.ifsc].filter(Boolean).join(" · ")} />
                 <Info icon={Landmark} label="Account" value={bank.accountNumber} />
                 <Info icon={ShieldCheck} label="PAN" value={bank.pan} />
                 <Info icon={ShieldCheck} label="Aadhaar" value={bank.aadhaar} />
-                <p className="text-[11px] text-slate-400">Ask HR to change bank or employment details.</p>
+                {bankMissing ? (
+                  <PendingNote>Bank, PAN and Aadhaar details are added by HR. Share them with HR to get them on record.</PendingNote>
+                ) : (
+                  <p className="text-[11px] text-slate-400">Ask HR to change bank or employment details.</p>
+                )}
               </Card>
             </div>
             <form onSubmit={saveContact} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:p-8 lg:col-span-2" noValidate>
@@ -173,7 +191,7 @@ const Card = ({ title, icon, children }) => {
   );
 };
 
-const Info = ({ icon, label, value }) => {
+const Info = ({ icon, label, value, note }) => {
   const Icon = icon;
   return (
   <div className="flex items-start gap-3">
@@ -182,10 +200,23 @@ const Info = ({ icon, label, value }) => {
     </div>
     <div className="min-w-0">
       <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-      <p className="truncate text-[13px] font-bold text-slate-800">{value || "Not set"}</p>
+      {value ? (
+        <p className="truncate text-[13px] font-bold text-slate-800">{value}</p>
+      ) : (
+        <p className="text-[13px] font-medium italic text-slate-400">Not added yet</p>
+      )}
+      {note && <p className="text-[11px] text-slate-400">{note}</p>}
     </div>
   </div>
   );
 };
+
+/** Shown when a whole section is still empty: says who fills it. */
+const PendingNote = ({ children }) => (
+  <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-medium leading-relaxed text-amber-800">
+    <Clock3 size={13} className="mt-0.5 shrink-0" />
+    <span>{children}</span>
+  </p>
+);
 
 export default Profile;

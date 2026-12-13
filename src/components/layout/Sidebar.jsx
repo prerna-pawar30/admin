@@ -51,6 +51,7 @@ const NAV_SECTIONS = [
       { to: "/workforce/portal", label: "My Attendance", icon: HiOutlineFingerPrint },
       { to: "/workforce/my-tasks", label: "My Tasks", icon: HiOutlineClipboardCheck },
       { to: "/workforce/my-salary", label: "My Salary", icon: HiOutlineCash },
+      { to: "/workforce/company-documents", label: "Company Documents", icon: HiOutlineDocumentText },
     ],
   },
   {

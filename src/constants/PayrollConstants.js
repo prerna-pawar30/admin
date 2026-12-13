@@ -80,6 +80,7 @@ export const HR_PERMISSIONS = Object.freeze({
   SENSITIVE_READ: "employee.sensitive.read",
   DOCUMENT_READ: "employee.document.read",
   DOCUMENT_VERIFY: "employee.document.verify",
+  COMPANY_DOCUMENT_MANAGE: "company.document.manage",
 });
 
 /** Rupees with 2 decimals: 24125 -> "₹24,125.00" */

@@ -3,12 +3,30 @@ import { Mail, Phone, Trash2, Layers, Building2 } from "lucide-react";
 import InitialsAvatar from "../../ui/InitialsAvatar";
 
 /**
+ * Every download of a contact as one flat list: { brandName, category, libraryId, date, isdelivered }.
+ * The API sends them as user.software[].library[] (one software entry per brand + category);
+ * older responses used user.logLibrary, which is still read when present.
+ */
+export const downloadsOf = (user) => {
+  if (Array.isArray(user?.logLibrary) && user.logLibrary.length) return user.logLibrary;
+  return (user?.software || []).flatMap((software) =>
+    (software.library || []).map((entry) => ({
+      ...entry,
+      brandName: entry.brandName || software.brandName,
+      category: entry.category || software.category,
+      date: entry.date || software.createdAt,
+    }))
+  );
+};
+
+/**
  * One library contact. Desktop (lg+): a compact 12-column row that lines up with the header in
  * CustomerList (4 / 4 / 3 / 1). Below lg: a compact card.
  */
 const CustomerRow = ({ user, onDelete, onViewLogs }) => {
   const name = `${user.firstName || ""} ${user.lastName || ""}`.trim() || "Unnamed contact";
-  const logCount = user.logLibrary?.length || 0;
+  const downloads = downloadsOf(user);
+  const logCount = downloads.length;
 
   const handleDelete = () => {
     if (!user.customerId) {
@@ -61,16 +79,21 @@ const CustomerRow = ({ user, onDelete, onViewLogs }) => {
         </p>
       </div>
 
-      {/* Downloads */}
-      <div className="col-span-2 lg:col-span-3">
+      {/* Downloads: count + the brand(s) downloaded */}
+      <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 lg:col-span-3">
         <button
           type="button"
-          onClick={() => onViewLogs(user.logLibrary)}
+          onClick={() => onViewLogs(downloads)}
           className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-50 px-2.5 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-500 hover:text-white"
         >
           <Layers size={13} />
           {logCount} {logCount === 1 ? "download" : "downloads"}
         </button>
+        {logCount > 0 && (
+          <span className="min-w-0 truncate text-[11px] font-medium text-slate-500" title={[...new Set(downloads.map((d) => d.brandName).filter(Boolean))].join(", ")}>
+            {[...new Set(downloads.map((d) => d.brandName).filter(Boolean))].join(", ")}
+          </span>
+        )}
       </div>
     </li>
   );

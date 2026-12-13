@@ -69,7 +69,7 @@ const Avatar = ({ name, src }) => {
   );
 };
 
-export default function RecentUsers({ users = [], loading = false, limit = 5, viewAllTo = "/customers" }) {
+export default function RecentUsers({ users = [], loading = false, limit = 5, viewAllTo = "/crm/customers" }) {
   const customers = useMemo(() => users.map(toCustomer), [users]);
 
   const recent = useMemo(

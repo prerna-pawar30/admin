@@ -35,6 +35,7 @@ export const SEGMENT_LABELS = {
   "change-password": "Change Password",
   payroll: "Payroll",
   "my-salary": "My Salary",
+  "company-documents": "Company Documents",
   holidays: "Holidays",
   "team-leaves": "Team Leave Calendar",
   "tasks-assign": "Task Management",

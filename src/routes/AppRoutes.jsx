@@ -38,6 +38,7 @@ const ChangePassword = lazy(() => import("../components/auth/ChangePassword.jsx"
 const ForgotPassword = lazy(() => import("../components/auth/forgot.jsx"));
 const ResetPassword = lazy(() => import("../components/auth/reset.jsx"));
 const Profile = lazy(() => import("../components/employee/profile.jsx"));
+const CompanyDocumentsPage = lazy(() => import("../components/employee/company-documents/CompanyDocumentsPage.jsx"));
 const ReturnRequestsPage = lazy(() => import("../components/product/return-order/ReturnRequestsPage.jsx"));
 const Career = lazy(() => import("../components/career/career.jsx"));
 const JobListingPage = lazy(() => import("../components/career/edit-jobs/JobListingPage.jsx"));
@@ -122,6 +123,7 @@ const AppRoutes = ({ isAppLoading }) => {
           />
           <Route path="my-tasks" element={<TaskDashboard />} />
           <Route path="my-salary" element={<MySalaryPage />} />
+          <Route path="company-documents" element={<CompanyDocumentsPage />} />
           <Route
             path="payroll"
             element={<PermissionRoute anyOf={[HR_PERMISSIONS.PAYROLL_READ]}><PayrollPage /></PermissionRoute>}
