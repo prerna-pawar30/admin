@@ -12,14 +12,13 @@ const SALES_APP_URL = (import.meta.env.VITE_SALES_APP_URL || "https://sales.digi
  * Uses the backend's `redirectUrl` when present, otherwise falls back to the role.
  */
 export const getExternalRedirect = (responseData, role) => {
-  const raw =
-    responseData?.redirectUrl ||
-    (Number(role ?? responseData?.role) === AGENT_ROLE ? SALES_APP_URL : null);
-  if (!raw) return null;
+  // Sirf Agent (4) Sales CRM pe jayega; 0,1,2,3 isi manage panel pe rahenge
+  if (Number(role ?? responseData?.role) !== AGENT_ROLE) return null;
+
+  const raw = responseData?.redirectUrl || SALES_APP_URL;
   try {
     const target = new URL(raw);
-    if (target.origin === window.location.origin) return null; // same panel → normal navigate
-    // Sales CRM has no URL routes, so always land on its root (it shows the login screen).
+    if (target.origin === window.location.origin) return null;
     return `${target.origin}/`;
   } catch {
     return null;
