@@ -198,7 +198,7 @@ export default function BasicInfoSection({
         <span className="text-xs text-orange-600 font-medium uppercase tracking-wide">
           Generated SKU
         </span>
-        <span className="text-lg font-semibold text-[#E68736] tracking-widest">
+        <span className="text-lg font-semibold text-[#E68736] tracking-wider">
           {commonForm.sku || "---"}
         </span>
       </div>

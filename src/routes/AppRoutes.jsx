@@ -2,6 +2,9 @@ import React, { lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import AdminLayout from "../components/layout/AppLayout.jsx";
 import ProtectedRoute from "../components/auth/ProtectedRoute.jsx";
+import PermissionRoute from "../components/auth/PermissionRoute.jsx";
+import { HR_PERMISSIONS } from "../constants/PayrollConstants.js";
+import { TASK_PERMISSIONS } from "../constants/TaskConstants.js";
 
 
 // --- Lazy Load Pages (This breaks the 10MB bundle into small pieces) ---
@@ -16,7 +19,7 @@ const InquiryPage = lazy(() => import("../components/user_details/Inquiry.jsx"))
 const ContactLibrary = lazy(() => import("../components/user_details/library/CustomerList.jsx"));
 const ScanbridgePage = lazy(() => import("../components/user_details/library/ScanBridge.jsx"));
 const UserDetails = lazy(() => import("../components/user_details/UserDetails.jsx"));
-const CreateEmployee = lazy(() => import("../components/admin/EmployeeCreate.jsx"));
+const EmployeeInfoForm = lazy(() => import("../components/employee/employee-info/EmployeeInfoForm.jsx"));
 const EmployeeList = lazy(() => import("../components/employee/emploee-list/EmployeeList.jsx"));
 const EmployeeDashboard = lazy(() => import("../components/employee/employee-dashboard/ProfessionalDashboard.jsx"));
 const EmpCheckinout = lazy(() => import("../components/admin/admin-checkin-out/AdminAttendanceLogs.jsx"));
@@ -35,6 +38,7 @@ const ChangePassword = lazy(() => import("../components/auth/ChangePassword.jsx"
 const ForgotPassword = lazy(() => import("../components/auth/forgot.jsx"));
 const ResetPassword = lazy(() => import("../components/auth/reset.jsx"));
 const Profile = lazy(() => import("../components/employee/profile.jsx"));
+const CompanyDocumentsPage = lazy(() => import("../components/employee/company-documents/CompanyDocumentsPage.jsx"));
 const ReturnRequestsPage = lazy(() => import("../components/product/return-order/ReturnRequestsPage.jsx"));
 const Career = lazy(() => import("../components/career/career.jsx"));
 const JobListingPage = lazy(() => import("../components/career/edit-jobs/JobListingPage.jsx"));
@@ -48,6 +52,10 @@ const ReviewsList = lazy(() => import("../components/reviews/ReviewsList.jsx"));
 const TestimonialsPage = lazy(() => import("../components/testimonial/TestimonialsPage.jsx"));
 const AdminTaskPage = lazy(() => import("../components/tasks/admin-tasks/AdminTaskPage.jsx"));
 const TaskDashboard = lazy(() => import("../components/tasks/employee-tasks/TaskDashboard.jsx"));
+const HolidayManager = lazy(() => import("../components/attendance/holidays/HolidayManager.jsx"));
+const TeamLeaveCalendar = lazy(() => import("../components/attendance/team-leaves/TeamLeaveCalendar.jsx"));
+const PayrollPage = lazy(() => import("../components/payroll/PayrollPage.jsx"));
+const MySalaryPage = lazy(() => import("../components/payroll/MySalaryPage.jsx"));
 const AppRoutes = ({ isAppLoading }) => {
   return (
     <Routes>
@@ -98,12 +106,36 @@ const AppRoutes = ({ isAppLoading }) => {
         <Route path="workforce">
           <Route path="dashboard" element={<EmployeeDashboard />} />
           <Route path="employees" element={<EmployeeList />} />
-          <Route path="employees/create" element={<CreateEmployee />} />
+          <Route
+            path="employees/create"
+            element={<PermissionRoute anyOf={["auth.account.create"]}><EmployeeInfoForm key="create" /></PermissionRoute>}
+          />
+          <Route
+            path="employees/:employeeId/edit"
+            element={<PermissionRoute anyOf={[HR_PERMISSIONS.PROFILE_UPDATE]}><EmployeeInfoForm key="edit" /></PermissionRoute>}
+          />
           <Route path="portal" element={<Checkinout />} />
           <Route path="logs" element={<EmpCheckinout />} />
           <Route path="permissions" element={<PermissionPage />} />
-          <Route path="tasks-assign" element={<AdminTaskPage />} />
+          <Route
+            path="tasks-assign"
+            element={<PermissionRoute anyOf={[TASK_PERMISSIONS.READ]}><AdminTaskPage /></PermissionRoute>}
+          />
           <Route path="my-tasks" element={<TaskDashboard />} />
+          <Route path="my-salary" element={<MySalaryPage />} />
+          <Route path="company-documents" element={<CompanyDocumentsPage />} />
+          <Route
+            path="payroll"
+            element={<PermissionRoute anyOf={[HR_PERMISSIONS.PAYROLL_READ]}><PayrollPage /></PermissionRoute>}
+          />
+          <Route
+            path="holidays"
+            element={<PermissionRoute anyOf={[HR_PERMISSIONS.HOLIDAY_MANAGE]}><HolidayManager /></PermissionRoute>}
+          />
+          <Route
+            path="team-leaves"
+            element={<PermissionRoute anyOf={[HR_PERMISSIONS.TEAM_ATTENDANCE_READ]}><TeamLeaveCalendar /></PermissionRoute>}
+          />
         </Route>
 
         {/* 4. CRM */}

@@ -1,285 +1,241 @@
 /* eslint-disable no-unused-vars */
+/**
+ * OrderAnalysis — "Sales by region"
+ * API: GET /api/v1/order/dashboard  → { level, analytics: [{ name, totalRevenue, totalOrders, averageOrderValue }] }
+ * Uses AnalyticsService.getOrderInsights(countryName, stateName) → { reportData, level }
+ */
 import React, { useState, useEffect, useMemo } from "react";
-import { Pie } from "react-chartjs-2";
+import { Doughnut } from "react-chartjs-2";
 import { Country, State } from "country-state-city";
-import { Chart as ChartJS, ArcElement, Tooltip, Legend, Title } from "chart.js";
-import { MapPin, Globe, Loader2, TrendingUp, ShoppingBag, Target } from "lucide-react";
+import { Chart as ChartJS, ArcElement, Tooltip } from "chart.js";
+import { MapPin, Globe, Search, IndianRupee, ShoppingCart, Receipt, Crown, PieChart } from "lucide-react";
 
 import { AnalyticsService } from "../../backend/ApiService";
 import { showAlert } from "../ui/Alert";
-import DropdownGroup from "../../components/ui/DropdownGroup"; // Reusable unified dropdown component
+import DropdownGroup from "../../components/ui/DropdownGroup";
+import {
+  SERIES, OTHER, tooltipStyle, centerTextPlugin,
+  fmtNum, fmtINR, fmtCompact, pct,
+  SectionHeader, Kpi, Segmented, ShareBar, EmptyState, LoadingOverlay,
+} from "./analyticsUi";
 
-ChartJS.register(ArcElement, Tooltip, Legend, Title);
+ChartJS.register(ArcElement, Tooltip);
 
-const ORANGE  = '#e65100';
-const ORANGE2 = '#fb923c';
-const ORANGE3 = '#fed7aa';
-const SLATE   = '#1e293b';
-const SLATE2  = '#475569';
-const SLATE3  = '#94a3b8';
-const PIE_COLORS = [ORANGE, ORANGE2, ORANGE3, SLATE, SLATE2, SLATE3];
+const cap = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
 
 const OrderAnalysis = () => {
-  const [reportData, setReportData]   = useState([]);
-  const [level, setLevel]             = useState("state");
-  const [loading, setLoading]         = useState(false);
+  const [reportData, setReportData] = useState([]);
+  const [level, setLevel] = useState("state");
+  const [loading, setLoading] = useState(false);
   const [countryCode, setCountryCode] = useState("IN");
-  const [stateCode, setStateCode]     = useState("");
-  const [limit, setLimit]             = useState(10);
+  const [stateCode, setStateCode] = useState("");
+  const [limit, setLimit] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const fetchOrderStats = async () => {
-    setLoading(true);
-    try {
-      const selectedCountryName = Country.getCountryByCode(countryCode)?.name || "India";
-      const selectedStateName   = stateCode
-        ? State.getStateByCodeAndCountry(stateCode, countryCode)?.name
-        : "";
-      const result = await AnalyticsService.getOrderInsights(selectedCountryName, selectedStateName);
-      setReportData(result.reportData);
-      setLevel(result.level);
-    } catch (err) {
-      console.error("Order Analysis Fetch Error:", err);
-      setReportData([]);
-      showAlert("Error", "Failed to fetch regional order data.", "error");
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const countryName = Country.getCountryByCode(countryCode)?.name || "India";
+        const stateName = stateCode ? State.getStateByCodeAndCountry(stateCode, countryCode)?.name : "";
+        const result = await AnalyticsService.getOrderInsights(countryName, stateName);
+        if (cancelled) return;
+        setReportData(Array.isArray(result?.reportData) ? result.reportData : []);
+        if (result?.level) setLevel(result.level);
+      } catch (err) {
+        console.error("Order Analysis Fetch Error:", err);
+        if (!cancelled) {
+          setReportData([]);
+          showAlert("Error", "Failed to fetch regional order data.", "error");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [countryCode, stateCode]);
 
-  useEffect(() => { fetchOrderStats(); }, [countryCode, stateCode]);
+  // Sorted once by revenue → colour is tied to the region, not to the filtered position
+  const ranked = useMemo(
+    () => [...reportData].sort((a, b) => (b.totalRevenue || 0) - (a.totalRevenue || 0)),
+    [reportData]
+  );
+  const colorOf = useMemo(() => {
+    const m = new Map();
+    ranked.forEach((r, i) => m.set(r.name, i < SERIES.length ? SERIES[i] : OTHER));
+    return m;
+  }, [ranked]);
 
-  const processedData = useMemo(() => {
-    if (!Array.isArray(reportData)) return [];
-    return reportData
-      .filter(item => item.name?.toLowerCase().includes(searchQuery.toLowerCase()))
-      .slice(0, limit);
-  }, [reportData, searchQuery, limit]);
+  const rows = useMemo(
+    () => ranked.filter((r) => r.name?.toLowerCase().includes(searchQuery.toLowerCase())).slice(0, limit),
+    [ranked, searchQuery, limit]
+  );
 
-  const topRegion          = processedData[0] || null;
-  const totalPeriodRevenue = processedData.reduce((a, c) => a + (c.totalRevenue || 0), 0);
+  const totals = useMemo(() => {
+    const revenue = rows.reduce((a, r) => a + (r.totalRevenue || 0), 0);
+    const orders = rows.reduce((a, r) => a + (r.totalOrders || 0), 0);
+    return { revenue, orders, aov: orders ? Math.round(revenue / orders) : 0 };
+  }, [rows]);
 
-  // Map country-state-city utilities to fit option signatures expected by DropdownGroup
-  const countryOptions = useMemo(() => {
-    return Country.getAllCountries().map(c => ({
-      value: c.isoCode,
-      label: c.name
-    }));
-  }, []);
+  const lead = rows[0];
+  const maxRevenue = lead?.totalRevenue || 1;
 
+  // Doughnut: top 5 regions + "Other"
+  const doughnut = useMemo(() => {
+    const top = rows.slice(0, SERIES.length);
+    const rest = rows.slice(SERIES.length);
+    const otherRevenue = rest.reduce((a, r) => a + (r.totalRevenue || 0), 0);
+    const labels = top.map((r) => r.name);
+    const data = top.map((r) => r.totalRevenue || 0);
+    const colors = top.map((r) => colorOf.get(r.name));
+    if (otherRevenue > 0) { labels.push(`Other (${rest.length})`); data.push(otherRevenue); colors.push(OTHER); }
+    return { labels, data, colors };
+  }, [rows, colorOf]);
+
+  const countryOptions = useMemo(() => Country.getAllCountries().map((c) => ({ value: c.isoCode, label: c.name })), []);
   const stateOptions = useMemo(() => {
-    const states = State.getStatesOfCountry(countryCode).map(s => ({
-      value: s.isoCode,
-      label: s.name
-    }));
-    return [{ value: "", label: "All States" }, ...states];
+    const states = State.getStatesOfCountry(countryCode).map((s) => ({ value: s.isoCode, label: s.name }));
+    return [{ value: "", label: "All states" }, ...states];
   }, [countryCode]);
 
   const chartData = {
-    labels: processedData.map(i => i.name),
+    labels: doughnut.labels,
     datasets: [{
-      data: processedData.map(i => i.totalRevenue),
-      backgroundColor: PIE_COLORS,
-      hoverOffset: 16,
-      borderWidth: 3,
+      data: doughnut.data,
+      backgroundColor: doughnut.colors,
       borderColor: "#ffffff",
+      borderWidth: 2,
+      hoverOffset: 8,
     }],
   };
 
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    cutout: "72%",
+    layout: { padding: 8 },
     plugins: {
-      legend: {
-        position: "bottom",
-        labels: {
-          font: { weight: "700", size: 10, family: "'DM Sans', sans-serif" },
-          padding: 16,
-          usePointStyle: true,
-          pointStyle: "circle",
-          color: SLATE2,
-        }
-      },
+      legend: { display: false },
+      centerText: { value: `₹${fmtCompact(totals.revenue)}`, label: "Total revenue" },
       tooltip: {
-        backgroundColor: SLATE,
-        padding: 12,
-        cornerRadius: 10,
-        titleFont: { size: 12, weight: "bold" },
+        ...tooltipStyle,
         callbacks: {
-          label: (ctx) => ` Revenue: ₹${ctx.raw.toLocaleString()}`
-        }
-      }
-    }
+          label: (ctx) => [`Revenue: ${fmtINR(ctx.raw)}`, `Share: ${pct(ctx.raw, totals.revenue)}%`],
+        },
+      },
+    },
   };
 
+  const levelLabel = cap(level);
+
   return (
-    <div style={{ fontFamily: "'DM Sans', sans-serif" }} className="w-full space-y-5">
+    <div className="w-full space-y-5">
+      <SectionHeader
+        title="Sales by region"
+        subtitle={`Revenue and orders grouped by ${level}`}
+        right={
+          <Segmented ariaLabel="Show top" value={limit} onChange={setLimit}
+            options={[5, 10, 20].map((n) => ({ value: n, label: `Top ${n}` }))} />
+        }
+      />
 
-      {/* ── Filters with Refactored Dropdowns ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
-        
-        <DropdownGroup
-          label="Country"
-          icon={<Globe size={13} />}
-          value={countryCode}
-          options={countryOptions}
-          onChange={(val) => { 
-            setCountryCode(val); 
-            setStateCode(""); 
-          }}
-        />
-
-        <DropdownGroup
-          label="State"
-          icon={<MapPin size={13} />}
-          value={stateCode}
-          options={stateOptions}
-          onChange={(val) => setStateCode(val)}
-        />
-
-        {/* Limit toggle styling explicitly maintained */}
-        <div className="flex flex-col gap-1.5">
-          <span style={{ fontSize: '9px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.12em', color: SLATE3, marginLeft: '4px' }}>
-            Show top
-          </span>
-          <div className="flex bg-slate-100 p-1 rounded-xl h-[40px]">
-            {[5, 10, 20].map(n => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setLimit(n)}
-                className="flex-1 rounded-lg text-center transition-all duration-200"
-                style={{
-                  fontFamily: "'Space Mono', monospace",
-                  fontSize: '9px',
-                  fontWeight: '700',
-                  background: limit === n ? '#fff' : 'transparent',
-                  color: limit === n ? SLATE : SLATE3,
-                  border: limit === n ? '0.5px solid rgba(0,0,0,0.1)' : 'none',
-                  cursor: 'pointer',
-                  boxShadow: limit === n ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                }}
-              >
-                {n}
-              </button>
-            ))}
+      {/* Filters */}
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
+        <DropdownGroup label="Country" icon={<Globe size={13} />} value={countryCode} options={countryOptions}
+          onChange={(val) => { setCountryCode(val); setStateCode(""); }} />
+        <DropdownGroup label="State" icon={<MapPin size={13} />} value={stateCode} options={stateOptions}
+          onChange={(val) => setStateCode(val)} />
+        <label className="flex flex-col gap-1.5">
+          <span className="ml-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Search {level}</span>
+          <div className="relative">
+            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={`Find a ${level}…`}
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 outline-none transition focus:border-orange-300 focus:ring-2 focus:ring-orange-100" />
           </div>
-        </div>
+        </label>
       </div>
 
-      {/* ── Dashboard grid ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {/* KPIs */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi loading={loading} accent icon={<IndianRupee size={12} />} label="Revenue" value={fmtINR(totals.revenue)} hint={`${rows.length} ${level}${rows.length === 1 ? "" : "s"}`} />
+        <Kpi loading={loading} icon={<ShoppingCart size={12} />} label="Orders" value={fmtNum(totals.orders)} hint="Completed orders" />
+        <Kpi loading={loading} icon={<Receipt size={12} />} label="Avg order value" value={fmtINR(totals.aov)} hint="Revenue ÷ orders" />
+        <Kpi loading={loading} icon={<Crown size={12} />} label={`Lead ${level}`} value={lead?.name || "—"}
+          hint={lead ? `${pct(lead.totalRevenue, totals.revenue)}% of revenue` : "No data"} />
+      </div>
 
-        {/* Left column */}
-        <div className="lg:col-span-4 space-y-4 order-2 lg:order-1">
-          {/* Lead region */}
-          <MetricCard
-            label={`Lead ${level}`}
-            value={topRegion ? topRegion.name : "N/A"}
-            icon={<TrendingUp size={18} />}
-          />
-          {/* Total revenue */}
-          <MetricCard
-            label="Total revenue"
-            value={`₹${totalPeriodRevenue.toLocaleString()}`}
-            icon={<ShoppingBag size={18} />}
-            accent
-          />
-
-          {/* Regional breakdown list */}
-          <div className="rounded-2xl border border-slate-100 overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3" style={{ background: SLATE }}>
-              <span style={{ fontFamily: "'Space Mono', monospace", fontSize: '9px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#94a3b8' }}>
-                Regional breakdown
-              </span>
-              <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full" style={{ background: ORANGE, fontSize: '8px', fontWeight: '700', color: '#fff', fontFamily: "'Space Mono', monospace" }}>
-                <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse inline-block" />
-                LIVE
-              </span>
-            </div>
-            <div className="max-h-[280px] overflow-y-auto divide-y divide-slate-50">
-              {processedData.length > 0 ? processedData.map((item, i) => (
-                <div key={i} className="flex items-center gap-3 px-4 py-3 hover:bg-orange-50/30 transition-colors">
-                  <span style={{ fontFamily: "'Space Mono', monospace", fontSize: '9px', fontWeight: '700', color: SLATE3, minWidth: '20px' }}>
-                    #{i + 1}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-black text-slate-800 text-xs truncate">{item.name}</p>
-                    <p style={{ fontSize: '8px', fontWeight: '700', color: SLATE3, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-                      Orders: {item.totalOrders || 0}
-                    </p>
-                  </div>
-                  <p style={{ fontFamily: "'Space Mono', monospace", fontSize: '11px', fontWeight: '700', color: ORANGE, whiteSpace: 'nowrap' }}>
-                    ₹{item.totalRevenue?.toLocaleString()}
-                  </p>
-                </div>
-              )) : (
-                <div className="py-10 text-center" style={{ fontSize: '9px', fontWeight: '700', textTransform: 'uppercase', color: SLATE3, letterSpacing: '0.12em' }}>
-                  No matching records
-                </div>
-              )}
-            </div>
-          </div>
+      {/* Chart + table */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+        {/* Doughnut */}
+        <div className="relative rounded-xl border border-slate-100 p-4 lg:col-span-2">
+          <LoadingOverlay show={loading} />
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Revenue share</p>
+          {rows.length === 0 && !loading ? (
+            <EmptyState className="mt-3 h-[300px]" icon={<PieChart size={20} />} title="No orders here yet" text="Change the region or clear the search." />
+          ) : (
+            <>
+              <div className="mx-auto mt-2 h-[220px] max-w-[240px]">
+                <Doughnut data={chartData} options={chartOptions} plugins={[centerTextPlugin]} />
+              </div>
+              <ul className="mt-4 space-y-2">
+                {doughnut.labels.map((l, i) => (
+                  <li key={l} className="flex items-center gap-2 text-xs">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: doughnut.colors[i] }} />
+                    <span className="min-w-0 flex-1 truncate text-slate-600">{l}</span>
+                    <span className="font-semibold tabular-nums text-slate-900">{pct(doughnut.data[i], totals.revenue)}%</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
 
-        {/* Right: Pie chart */}
-        <div className="lg:col-span-8 rounded-2xl border border-orange-100 p-6 flex flex-col order-1 lg:order-2 min-h-[480px]">
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <h3 className="font-black text-slate-800 text-sm">Revenue distribution</h3>
-              <p style={{ fontSize: '9px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.12em', color: SLATE3, marginTop: '3px' }}>
-                Contribution by {level}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: ORANGE }} />
-              <span style={{ fontFamily: "'Space Mono', monospace", fontSize: '8px', fontWeight: '700', color: SLATE3, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-                Interactive
-              </span>
-            </div>
-          </div>
-
-          <div className="flex-1 relative flex items-center justify-center">
-            {loading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-20 backdrop-blur-sm rounded-2xl">
-                <Loader2 className="animate-spin text-orange-500" size={36} />
-              </div>
-            )}
-            {processedData.length > 0 ? (
-              <Pie data={chartData} options={chartOptions} />
-            ) : (
-              <div className="flex flex-col items-center justify-center gap-3">
-                <Target size={44} className="text-slate-100" />
-                <p style={{ fontFamily: "'Space Mono', monospace", fontSize: '9px', fontWeight: '700', color: SLATE3, textTransform: 'uppercase', letterSpacing: '0.12em' }}>
-                  Data unavailable
-                </p>
-              </div>
-            )}
+        {/* Table */}
+        <div className="overflow-hidden rounded-xl border border-slate-100 lg:col-span-3">
+          <div className="max-h-[420px] overflow-y-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th className="px-4 py-2.5 text-left font-semibold">#</th>
+                  <th className="px-2 py-2.5 text-left font-semibold">{levelLabel}</th>
+                  <th className="px-2 py-2.5 text-right font-semibold">Orders</th>
+                  <th className="hidden px-2 py-2.5 text-right font-semibold sm:table-cell">AOV</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Revenue</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {rows.map((r, i) => {
+                  const aov = r.averageOrderValue ?? (r.totalOrders ? Math.round(r.totalRevenue / r.totalOrders) : 0);
+                  return (
+                    <tr key={r.name} className="hover:bg-orange-50/30">
+                      <td className="px-4 py-3 text-xs font-semibold text-slate-400">{i + 1}</td>
+                      <td className="px-2 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: colorOf.get(r.name) }} />
+                          <span className="truncate font-semibold text-slate-800">{r.name}</span>
+                        </div>
+                        <div className="mt-1.5 max-w-[180px]"><ShareBar value={r.totalRevenue} max={maxRevenue} /></div>
+                      </td>
+                      <td className="px-2 py-3 text-right tabular-nums text-slate-600">{fmtNum(r.totalOrders)}</td>
+                      <td className="hidden px-2 py-3 text-right tabular-nums text-slate-600 sm:table-cell">{fmtINR(aov)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <p className="font-bold tabular-nums text-slate-900">{fmtINR(r.totalRevenue)}</p>
+                        <p className="text-[10px] font-semibold text-slate-400">{pct(r.totalRevenue, totals.revenue)}%</p>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loading && rows.length === 0 && (
+                  <tr><td colSpan={5} className="px-4 py-12 text-center text-xs text-slate-400">No matching records</td></tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </div>
   );
 };
-
-// ── Sub-components ─────────────────────────────────────────────────────────────
-function MetricCard({ label, value, icon, accent }) {
-  const ORANGE = '#e65100';
-  return (
-    <div className={`flex items-center gap-4 p-4 rounded-2xl border transition-all hover:shadow-sm ${accent ? 'border-orange-200 bg-orange-50/40' : 'border-slate-100'}`}>
-      <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-slate-600'}`}>
-        {icon}
-      </div>
-      <div>
-        <p style={{ fontFamily: "'Space Mono', monospace", fontSize: '8px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.12em', color: '#94a3b8', marginBottom: '3px' }}>
-          {label}
-        </p>
-        <p style={{ fontFamily: "'Space Mono', monospace", fontSize: '17px', fontWeight: '700', color: accent ? ORANGE : '#1e293b' }}>
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
 
 export default OrderAnalysis;

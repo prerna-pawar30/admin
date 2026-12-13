@@ -1,77 +1,58 @@
 import React from 'react';
-import { X, Download, Calendar } from 'lucide-react';
+import { Download, Calendar, History } from 'lucide-react';
+import { Dialog, DialogBody, DialogHeader } from '../../ui/Dialog';
 
+/** Downloads of one contact (flat list from downloadsOf in CustomerRow), grouped per library. */
 const CustomerLogsModal = ({ logs, onClose }) => {
     const groupDownloads = (logs) => {
         if (!logs || !Array.isArray(logs)) return [];
         const groups = {};
         logs.forEach(log => {
-            if (!groups[log.libraryId]) {
-                groups[log.libraryId] = { ...log, count: 0, latestDate: log.date };
+            // Some entries (e.g. ScanBridge) have no libraryId: group them by brand + category instead.
+            const key = log.libraryId || `${log.brandName || ''}|${log.category || ''}`;
+            if (!groups[key]) {
+                groups[key] = { ...log, count: 0, latestDate: log.date };
             }
-            groups[log.libraryId].count += 1;
-            if (new Date(log.date) > new Date(groups[log.libraryId].latestDate)) {
-                groups[log.libraryId].latestDate = log.date;
+            groups[key].count += 1;
+            if (log.date && (!groups[key].latestDate || new Date(log.date) > new Date(groups[key].latestDate))) {
+                groups[key].latestDate = log.date;
             }
         });
-        return Object.values(groups);
+        return Object.values(groups).sort((a, b) => new Date(b.latestDate || 0) - new Date(a.latestDate || 0));
     };
 
-    return (
-        <div 
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex justify-center items-center p-4 z-50 transition-opacity animate-fade-in"
-            onClick={onClose}
-        >
-            <div 
-                className="bg-white w-full max-w-md rounded-2xl shadow-xl flex flex-col max-h-[85vh] border border-slate-100 animate-slide-up"
-                onClick={e => e.stopPropagation()}
-            >
-                {/* Header */}
-                <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-slate-50/50 rounded-t-2xl">
-                    <div>
-                        <h3 className="text-base font-bold text-slate-900">Download History</h3>
-                        <p className="text-[11px] text-slate-400 font-medium mt-0.5">Aggregated logs by collection</p>
-                    </div>
-                    <button 
-                        onClick={onClose} 
-                        className="p-1.5 bg-slate-100 hover:bg-slate-200/80 rounded-lg text-slate-500 transition-colors"
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
+    const groups = groupDownloads(logs);
 
-                {/* Content Body */}
-                <div className="p-5 overflow-y-auto space-y-3 custom-scrollbar">
-                    {groupDownloads(logs).length > 0 ? (
-                        groupDownloads(logs).map((lib, idx) => (
-                            <div key={idx} className="bg-white border border-slate-200/70 p-4 rounded-xl shadow-sm hover:border-orange-200/80 transition-colors">
-                                <div className="flex justify-between items-start gap-2">
-                                    <span className="font-bold text-slate-800 text-sm tracking-tight">{lib.brandName || "Unknown Brand"}</span>
-                                    <span className="bg-orange-100 text-orange-700 text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
-                                        {lib.category || "General"}
-                                    </span>
-                                </div>
-                                
-                                <div className="mt-3 pt-3 border-t border-slate-50 flex items-center justify-between text-xs">
-                                    <div className="flex items-center gap-1.5 font-bold text-[#E68736]">
-                                        <Download size={13} />
-                                        <span>{lib.count} Times</span>
-                                    </div>
-                                    <div className="flex items-center gap-1 text-slate-400 font-medium text-[11px]">
-                                        <Calendar size={12} />
-                                        <span>{new Date(lib.latestDate).toLocaleDateString()}</span>
-                                    </div>
-                                </div>
+    return (
+        <Dialog open onClose={onClose} size="sm" label="Download history">
+            <DialogHeader icon={History} title="Download history" subtitle="Downloads grouped by library" onClose={onClose} />
+            <DialogBody className="space-y-2.5">
+                {groups.length > 0 ? (
+                    groups.map((lib, idx) => (
+                        <div key={idx} className="rounded-xl border border-slate-200 p-4 transition-colors hover:border-brand-200">
+                            <div className="flex items-start justify-between gap-2">
+                                <span className="min-w-0 break-words text-sm font-bold text-slate-800">{lib.brandName || "Unknown brand"}</span>
+                                <span className="shrink-0 rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-brand-700">
+                                    {lib.category || "General"}
+                                </span>
                             </div>
-                        ))
-                    ) : (
-                        <div className="text-center py-10 text-slate-400 font-medium text-xs italic">
-                            No logs registered for this profile.
+                            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+                                <span className="flex items-center gap-1.5 font-bold text-brand-600">
+                                    <Download size={13} /> {lib.count} {lib.count === 1 ? "time" : "times"}
+                                </span>
+                                {lib.latestDate && (
+                                    <span className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                                        <Calendar size={12} /> {new Date(lib.latestDate).toLocaleDateString("en-IN")}
+                                    </span>
+                                )}
+                            </div>
                         </div>
-                    )}
-                </div>
-            </div>
-        </div>
+                    ))
+                ) : (
+                    <p className="py-10 text-center text-xs font-medium text-slate-400">No downloads yet.</p>
+                )}
+            </DialogBody>
+        </Dialog>
     );
 };
 

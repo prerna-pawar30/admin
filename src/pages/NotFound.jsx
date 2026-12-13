@@ -32,7 +32,7 @@ const NotFoundPage = () => {
                     {/* The Button */}
                     <button 
                         onClick={() => navigate('/')}
-                        className="bg-[#F2994A] text-white px-8 md:px-12 py-3 rounded-md font-bold text-xs md:text-sm tracking-widest uppercase hover:bg-[#e88a35] transition-all shadow-md active:scale-95"
+                        className="bg-[#F2994A] text-white px-8 md:px-12 py-3 rounded-md font-bold text-xs md:text-sm tracking-wider uppercase hover:bg-[#e88a35] transition-all shadow-md active:scale-95"
                     >
                         Back to Home
                     </button>

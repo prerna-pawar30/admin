@@ -1,165 +1,127 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React from "react";
+import { Wrench } from "lucide-react";
+import { formatDateKey, formatIstTime, minutesToHm } from "../../../utils/IstTime";
+import { styleForStatus } from "../../../constants/AttendanceStatus";
+import { EmptyBlock, ErrorBlock, LoadingBlock } from "../../ui/StateBlock";
+import Pagination from "../../ui/Pagination";
 
-export const HistoryTable = ({ activeTab, setActiveTab, attendanceHistory, leaveHistory, formatIST }) => {
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 7;
+const statusOf = (day) =>
+  day.requiresAdminApproval ? "CORRECTION_PENDING" : day.attendanceStatus === "OPEN" ? "IN_PROGRESS" : day.attendanceStatus;
 
-  // Reset page when tab changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeTab]);
+const DateCell = ({ date }) => (
+  <div className="flex items-center gap-3">
+    <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-slate-50">
+      <span className="text-sm font-bold leading-none text-slate-800">{date.slice(8, 10)}</span>
+      <span className="text-[11px] font-bold uppercase text-slate-400">{formatDateKey(date, { month: "short" })}</span>
+    </div>
+    <div>
+      <p className="text-sm font-bold text-slate-700">{formatDateKey(date, { weekday: "long" })}</p>
+      <p className="text-[11px] text-slate-400">{formatDateKey(date, { year: "numeric" })}</p>
+    </div>
+  </div>
+);
 
-  const getStatusBadge = (item) => {
-    const type = item.status?.join(" ") || item.dayType || "";
-    if (type.includes("HOLIDAY")) return "bg-blue-100 text-blue-600";
-    if (type.includes("LATE") || type.includes("ABSENT")) return "bg-rose-100 text-rose-600";
-    return "bg-emerald-100 text-emerald-600";
-  };
+const StatusBadge = ({ status }) => {
+  const style = styleForStatus(status);
+  return <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ${style.badge}`}>{style.label || status}</span>;
+};
 
-  // Sort and Paginate Logic
-  const sortedAttendance = [...attendanceHistory].sort((a, b) => new Date(b.date) - new Date(a.date));
-  
-  const currentData = activeTab === "attendance" ? sortedAttendance : leaveHistory;
-  const totalPages = Math.ceil(currentData.length / itemsPerPage);
-  
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedData = currentData.slice(startIndex, startIndex + itemsPerPage);
+const LateTag = () => <span className="ml-1.5 rounded-md bg-purple-100 px-1.5 py-0.5 text-[11px] font-bold text-purple-700">LATE</span>;
 
-  const handlePageChange = (newPage) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-    }
-  };
+const CorrectionButton = ({ onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800 transition-colors hover:bg-amber-200"
+  >
+    <Wrench size={13} /> Request correction
+  </button>
+);
+
+/**
+ * The employee's attendance days (IST times). Days missing a punch-out get a
+ * "Request correction" button while they are inside the correction window.
+ */
+export const HistoryTable = ({ data = [], meta, loading, error, onRetry, page, setPage, correctableDates = new Set(), onRequestCorrection }) => {
+  if (loading) return <LoadingBlock text="Loading attendance" />;
+  if (error) return <ErrorBlock message={error} onRetry={onRetry} />;
+  if (!data.length) return <EmptyBlock title="No attendance yet" hint="Punch in to start your first day." />;
 
   return (
-    <div className="bg-white  overflow-hidden shadow-sm">
-      {/* Tabs */}
-      <div className="flex bg-slate-50 p-6">
-        <button 
-          onClick={() => setActiveTab("attendance")} 
-          className={`flex-1 py-4 text-xs font-black rounded-2xl transition-all ${activeTab === "attendance" ? "bg-white text-[#E68736] border border-orange-200 shadow-sm" : "text-slate-400"}`}
-        >
-          ATTENDANCE & HOLIDAYS
-        </button>
-        <button 
-          onClick={() => setActiveTab("leaves")} 
-          className={`flex-1 py-4 text-xs font-black rounded-2xl transition-all ${activeTab === "leaves" ? "bg-white text-[#E68736] border border-orange-200 shadow-sm" : "text-slate-400"}`}
-        >
-          LEAVE HISTORY
-        </button>
-      </div>
-      
-      {/* Table Container */}
-      <div className="p-4 overflow-x-auto min-h-[400px]">
-        <table className="w-full text-left min-w-[600px]">
+    <>
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full text-left">
           <thead>
-            <tr className="text-[10px] text-slate-400 uppercase tracking-widest border-b border-slate-50">
-              {activeTab === "attendance" ? (
-                <>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Timing</th>
-                  <th className="px-6 py-4">Duration</th>
-                </>
-              ) : (
-                <>
-                  <th className="px-6 py-4">Period</th>
-                  <th className="px-6 py-4">Type</th>
-                  <th className="px-6 py-4">Reason</th>
-                  <th className="px-6 py-4">Status</th>
-                </>
-              )}
+            <tr className="text-[11px] uppercase tracking-wider text-slate-400">
+              <th className="px-4 py-3 font-semibold">Date</th>
+              <th className="px-4 py-3 font-semibold">In</th>
+              <th className="px-4 py-3 font-semibold">Out</th>
+              <th className="px-4 py-3 font-semibold">Worked</th>
+              <th className="px-4 py-3 font-semibold">Extra</th>
+              <th className="px-4 py-3 font-semibold">Status</th>
+              <th className="px-4 py-3 text-right font-semibold">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50">
-            {paginatedData.length > 0 ? (
-              paginatedData.map((item, i) => {
-                if (activeTab === "attendance") {
-                  const isHoliday = item.dayType === "HOLIDAY";
-                  return (
-                    <tr key={i} className={`transition-colors ${isHoliday ? 'bg-blue-50/30' : 'hover:bg-slate-50'}`}>
-                      <td className="px-6 py-6 text-sm font-bold text-slate-700">
-                        {new Date(item.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                      </td>
-                      <td className="px-6 py-6">
-                        <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase ${getStatusBadge(item)}`}>
-                          {isHoliday ? (item.holidayName || "PUBLIC HOLIDAY") : (item.status?.join(", ") || item.dayType || "PRESENT")}
-                        </span>
-                      </td>
-                      <td className="px-6 py-6 font-mono text-xs">
-                        {isHoliday ? (
-                          <span className="text-blue-400 italic font-medium tracking-tight">Office Closed</span>
-                        ) : (
-                          <>
-                            <span className="text-emerald-500 bg-emerald-50 px-2 py-1 rounded font-bold">
-                              IN: {formatIST(item.punchIn)}
-                            </span>
-                            <span className="ml-2 text-rose-400 bg-rose-50 px-2 py-1 rounded font-bold">
-                              OUT: {item.punchOut ? formatIST(item.punchOut) : (item.punchOutRequestStatus === 'PENDING' ? "PENDING APPROVAL" : "--:--")}
-                            </span>
-                          </>
-                        )}
-                      </td>
-                      <td className="px-6 py-6 text-sm font-black text-slate-600">
-                        {isHoliday ? "--" : `${item.totalWorkedTime?.hours || 0}h ${item.totalWorkedTime?.minutes || 0}m`}
-                      </td>
-                    </tr>
-                  );
-                } else {
-                  return (
-                    <tr key={i} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-6 font-bold text-[11px]">
-                        <div className="text-emerald-600">From: {new Date(item.fromDate || item.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</div>
-                        <div className="text-rose-600">To: {new Date(item.toDate || item.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</div>
-                      </td>
-                      <td className="px-6 py-6 text-xs font-black uppercase">{item.leaveType || item.dayType}</td>
-                      <td className="px-6 py-6 text-xs text-slate-500 italic truncate max-w-[200px]">{item.leaveReason || "No reason"}</td>
-                      <td className="px-6 py-6">
-                        <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase ${item.leaveStatus === 'APPROVED' ? 'bg-emerald-100 text-emerald-600' : 'bg-orange-100 text-orange-600'}`}>
-                          {item.leaveStatus || "PENDING"}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                }
-              })
-            ) : (
-              <tr>
-                <td colSpan="4" className="text-center py-20 text-slate-400 italic font-medium">
-                  No records found for this section.
+          <tbody>
+            {data.map((day) => (
+              <tr key={day.attendanceId || day.date} className="border-t border-slate-100 text-sm transition-colors hover:bg-slate-50/70">
+                <td className="px-4 py-3"><DateCell date={day.date} /></td>
+                <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
+                  {formatIstTime(day.punchIn)}
+                  {day.isLate && <LateTag />}
+                </td>
+                <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
+                  {day.punchOut ? formatIstTime(day.punchOut) : <span className="text-slate-300">--:--</span>}
+                </td>
+                <td className="px-4 py-3 font-mono text-xs font-bold text-slate-800">
+                  {day.punchOut ? minutesToHm(day.workedMinutes) : <span className="text-slate-300">-</span>}
+                </td>
+                <td className="px-4 py-3 font-mono text-xs font-bold text-violet-700">
+                  {day.extraMinutes ? `+${minutesToHm(day.extraMinutes)}` : <span className="text-slate-300">-</span>}
+                </td>
+                <td className="px-4 py-3"><StatusBadge status={statusOf(day)} /></td>
+                <td className="px-4 py-3 text-right">
+                  {correctableDates.has(day.date) && <CorrectionButton onClick={() => onRequestCorrection(day)} />}
                 </td>
               </tr>
-            )}
+            ))}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
-        <div className="bg-slate-50 px-6 py-4 flex items-center justify-between border-t border-slate-100">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            Page {currentPage} of {totalPages}
-          </p>
-          <div className="flex gap-2">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className={`p-2 rounded-xl border transition-all ${currentPage === 1 ? 'text-slate-300 border-slate-100 bg-slate-50' : 'text-slate-600 border-orange-200 bg-white hover:bg-orange-50 active:scale-90'}`}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className={`p-2 rounded-xl border transition-all ${currentPage === totalPages ? 'text-slate-300 border-slate-100 bg-slate-50' : 'text-slate-600 border-orange-200 bg-white hover:bg-orange-50 active:scale-90'}`}
-            >
-              <ChevronRight size={16} />
-            </button>
+      {/* Mobile cards */}
+      <div className="space-y-3 md:hidden">
+        {data.map((day) => (
+          <div key={day.attendanceId || day.date} className="rounded-2xl border border-slate-100 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <DateCell date={day.date} />
+              <StatusBadge status={statusOf(day)} />
+            </div>
+            <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+              {[
+                ["In", formatIstTime(day.punchIn)],
+                ["Out", day.punchOut ? formatIstTime(day.punchOut) : "--:--"],
+                ["Worked", day.punchOut ? minutesToHm(day.workedMinutes) : "-"],
+                ["Extra", day.extraMinutes ? minutesToHm(day.extraMinutes) : "-"],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl bg-slate-50 px-1 py-2">
+                  <p className="text-[11px] font-bold uppercase text-slate-400">{label}</p>
+                  <p className="font-mono text-[11px] font-bold text-slate-700">{value}</p>
+                </div>
+              ))}
+            </div>
+            {(day.isLate || correctableDates.has(day.date)) && (
+              <div className="mt-3 flex items-center justify-between gap-2">
+                {day.isLate ? <LateTag /> : <span />}
+                {correctableDates.has(day.date) && <CorrectionButton onClick={() => onRequestCorrection(day)} />}
+              </div>
+            )}
           </div>
-        </div>
-      )}
-    </div>
+        ))}
+      </div>
+
+      {meta && <Pagination totalItems={meta.total} itemsPerPage={meta.limit} currentPage={page} setCurrentPage={setPage} />}
+    </>
   );
 };

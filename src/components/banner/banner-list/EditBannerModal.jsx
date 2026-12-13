@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { X, Upload, Loader2 } from "lucide-react";
+import { Upload, Image as ImageIcon } from "lucide-react";
+import { Dialog, DialogBody, DialogButton, DialogFooter, DialogHeader } from "../../ui/Dialog";
 import Swal from "sweetalert2";
 import { BannerService, BrandService, CategoryService } from "../../../backend/ApiService";
 
@@ -108,36 +109,15 @@ const EditBannerModal = ({ banner, onClose, refresh }) => {
   }));
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-visible">
-      
-      {/* Clickable backdrop overlay to close modal easily */}
-      <div className="absolute inset-0 -z-10" onClick={onClose} />
-
-      {/* Modal Container — Switched inner body wrapper layout to overflow-visible so options dropdown lists never clip */}
-      <div className="bg-white w-full max-w-4xl rounded-3xl shadow-2xl relative border border-slate-100 animate-in zoom-in-95 duration-200 flex flex-col overflow-visible">
-        
-        {/* Close Button */}
-        <button 
-          onClick={onClose} 
-          className="absolute top-5 right-5 p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all z-30"
-        >
-          <X size={20} />
-        </button>
-
-        {/* Inner container with calculated view fallback scroll settings */}
-        <div className="p-6 md:p-10 w-full overflow-y-visible max-h-[85vh]">
-          {/* Header */}
-          <header className="mb-8">
-            <h2 className="text-2xl font-bold text-slate-800 tracking-tight mb-1">Refine Banner Asset</h2>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Adjust placement and visibility settings</p>
-          </header>
-          
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start overflow-visible">
+    <Dialog open onClose={onClose} size="xl" label="Edit banner">
+      <DialogHeader icon={ImageIcon} title="Edit banner" subtitle="Image, link target, order and status" onClose={onClose} />
+        <DialogBody className="pb-16">
+          <form id="edit-banner-form" onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 md:gap-8">
             
             {/* Left Side: Graphic Section */}
             <div className="space-y-2">
               <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">Graphic Update</label>
-              <div className="relative h-64 md:h-72 border-2 border-dashed border-slate-200 rounded-2xl flex items-center justify-center bg-slate-50/50 overflow-hidden group transition-all hover:border-orange-300">
+              <div className="relative h-52 sm:h-64 md:h-72 border-2 border-dashed border-slate-200 rounded-2xl flex items-center justify-center bg-slate-50/50 overflow-hidden group transition-all hover:border-orange-300">
                 {preview ? (
                   <img src={preview} className="w-full h-full object-contain p-4 group-hover:opacity-40 transition-opacity" alt="preview" />
                 ) : (
@@ -163,7 +143,7 @@ const EditBannerModal = ({ banner, onClose, refresh }) => {
             </div>
 
             {/* Right Side: Form Controls */}
-            <div className="space-y-5 overflow-visible relative z-20">
+            <div className="min-w-0 space-y-5">
               
               {/* Link Configuration */}
               <div className="overflow-visible">
@@ -201,13 +181,13 @@ const EditBannerModal = ({ banner, onClose, refresh }) => {
               </div>
 
               {/* Order and Status Grid */}
-              <div className="grid grid-cols-2 gap-4 relative z-10">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Sequence</label>
+                  <label className="text-xs font-semibold text-slate-600">Sequence</label>
                   <input 
                     type="number"
                     min="1"
-                    className="w-full h-11 px-4 bg-white border border-slate-200 rounded-xl font-medium text-sm text-slate-700 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-500/10 transition-all" 
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 shadow-sm outline-none transition-all focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" 
                     value={form.order} 
                     onChange={(e) => setForm({...form, order: e.target.value})} 
                   />
@@ -225,26 +205,19 @@ const EditBannerModal = ({ banner, onClose, refresh }) => {
                 </div>
               </div>
 
-              {/* Submit Button */}
-              <div className="pt-2 relative z-[1]">
-                <button 
-                  type="submit" 
-                  disabled={submitting} 
-                  className="w-full h-11 bg-[#E68736] hover:bg-[#d17a31] text-white rounded-xl font-bold uppercase text-xs tracking-wider shadow-md shadow-orange-500/10 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="animate-spin" size={16} />
-                      Processing...
-                    </>
-                  ) : "Commit Update"}
-                </button>
-              </div>
             </div>
           </form>
-        </div>
-      </div>
-    </div>
+        </DialogBody>
+
+      <DialogFooter>
+        <DialogButton tone="ghost" onClick={onClose}>
+          Cancel
+        </DialogButton>
+        <DialogButton tone="primary" type="submit" form="edit-banner-form" isLoading={submitting} className="flex-1 sm:flex-none">
+          {submitting ? "Saving..." : "Save changes"}
+        </DialogButton>
+      </DialogFooter>
+    </Dialog>
   );
 };
 

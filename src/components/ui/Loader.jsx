@@ -32,7 +32,7 @@ const Loader = ({ variant = 'section', color = 'orange-500', text }) => {
         `}
       />
       {text && variant !== 'button' && (
-        <p className="mt-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] animate-pulse">
+        <p className="mt-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider animate-pulse">
           {text}
         </p>
       )}

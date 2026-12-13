@@ -1,3 +1,4 @@
+import PageHeader from "../../ui/PageHeader";
 import React, { useState, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -152,57 +153,47 @@ const UpdateBlog = () => {
   // ─── Loading ──────────────────────────────────────────────────────────────────
   if (fetching) {
     return (
-      <div className="min-h-screen bg-slate-50/50 flex items-center justify-center">
+      <div className="min-h-[50vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-slate-200/80 flex items-center justify-center">
             <Loader2 size={20} className="animate-spin text-[#E68736]" />
           </div>
-          <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Loading content node...</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Loading content node...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen text-slate-800 bg-slate-50/50">
-      {/* Sticky Header */}
-      <div className="bg-white border-b border-slate-100 px-6 py-4 sticky top-0 z-10 backdrop-blur-md bg-white/90 flex items-center justify-between">
-        <div className="flex items-center gap-3.5">
-          <button
-            onClick={() => navigate('/catalog/blogs')}
-            className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-center transition-all"
-          >
-            <ChevronLeft size={14} className="text-slate-500" />
-          </button>
-          <div>
-            <h1 className="text-base font-bold text-slate-800">Edit Content Node</h1>
-            <p className="text-[11px] text-slate-400 font-medium tracking-wide">Modify and republish your platform publication entry.</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          {/* Action Header Buttons now respect the form selection by defaulting to handleSubmit(e) */}
-          <button
-            onClick={(e) => handleSubmit(e)}
-            disabled={loading}
-            className="flex items-center gap-2 bg-[#E68736] hover:bg-[#cf7a31] text-white px-5 py-2 rounded-xl font-bold text-xs transition-all shadow-sm shadow-orange-500/10 disabled:opacity-50"
-          >
-            {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-            Save Changes ({formData.status === 'draft' ? 'Draft' : 'Publish'})
-          </button>
-        </div>
-      </div>
-
-      <main className="max-w-[1500px] mx-auto p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
+    <div className="text-slate-800">
+      <PageHeader
+        title="Edit Blog"
+        description="Update this article and save it as a draft or publish it."
+        actions={
+          <>
+            <button
+              onClick={() => navigate('/catalog/blogs')}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              <ChevronLeft size={15} /> Back
+            </button>
+            <button onClick={(e) => handleSubmit(e)} disabled={loading} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-600 disabled:opacity-50">
+              {loading ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+              {formData.status === 'draft' ? 'Save draft' : 'Save & publish'}
+            </button>
+          </>
+        }
+      />
+<main className="grid grid-cols-1 gap-6 lg:grid-cols-4">
         {/* Left: Editor */}
         <div className="lg:col-span-3 space-y-6">
           {/* Title & Description */}
-          <div className="bg-white rounded-2xl border border-orange-100 p-6 lg:p-8 space-y-3 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 lg:p-8 space-y-3 shadow-sm">
             <input
               type="text"
               name="title"
               placeholder="Post Title Here..."
-              className="w-full text-3xl font-black border-none p-0 focus:outline-none focus:ring-0 placeholder-slate-200 text-slate-800 bg-transparent tracking-tight"
+              className="w-full text-3xl border-none p-0 focus:outline-none focus:ring-0 placeholder-slate-200 text-slate-800 bg-transparent tracking-tight"
               value={formData.title}
               onChange={handleChange}
             />
@@ -217,15 +208,15 @@ const UpdateBlog = () => {
           </div>
 
           {/* Markdown Editor */}
-          <div className="bg-white rounded-2xl border border-orange-100 shadow-sm overflow-hidden flex flex-col">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
             <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50/50">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Markdown Editor</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Markdown Editor</span>
               <div className="flex p-0.5 bg-slate-200/60 rounded-xl border border-slate-200/20">
                 {['edit', 'split', 'preview'].map((mode) => (
                   <button
                     key={mode}
                     onClick={() => setViewMode(mode)}
-                    className={`${mode === 'split' ? 'hidden md:block' : ''} px-3 py-1.5 rounded-lg text-[10px] font-black tracking-wider transition-all ${
+                    className={`${mode === 'split' ? 'hidden md:block' : ''} px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wider transition-all ${
                       viewMode === mode ? 'bg-white shadow-sm text-[#E68736]' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
@@ -239,7 +230,7 @@ const UpdateBlog = () => {
               {(viewMode === 'edit' || viewMode === 'split') && (
                 <textarea
                   name="contentMarkdown"
-                  className="p-6 lg:p-8 focus:outline-none focus:ring-0 border-none font-mono text-[13px] leading-relaxed text-slate-600 bg-slate-50/20 resize-none min-h-[450px]"
+                  className="p-6 lg:p-8 focus:outline-none focus:ring-0 border-none font-mono text-[13px] leading-relaxed text-slate-600 bg-white resize-none min-h-[450px]"
                   placeholder="Draft your thoughts using markdown syntax blocks..."
                   value={formData.contentMarkdown}
                   onChange={handleChange}
@@ -258,20 +249,20 @@ const UpdateBlog = () => {
 
         {/* Right: Sidebar */}
         <div className="lg:col-span-1 space-y-6">
-          <div className="bg-white rounded-2xl border border-orange-100 p-6 space-y-5 shadow-sm">
-            <h3 className="text-[11px] font-black text-slate-700 uppercase tracking-widest flex items-center gap-2 pb-2.5 border-b border-slate-50">
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-5 shadow-sm">
+            <h3 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2 pb-2.5 border-b border-slate-50">
               <Hash size={14} className="text-[#E68736]" /> Parameters
             </h3>
 
             <div className="space-y-4">
               {/* Category */}
               <div>
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5">Category</label>
+                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Category</label>
                 <input
                   type="text"
                   name="category"
                   placeholder="e.g. Surgical Supplies"
-                  className="w-full text-xs font-bold rounded-xl border-slate-200/80 focus:border-[#E68736] focus:ring-[#E68736] bg-slate-50/40 px-3.5 py-2.5 text-slate-700 placeholder-slate-300 transition-all"
+                  className="w-full text-xs rounded-xl border-slate-200 focus:border-brand-400 focus:ring-[#E68736] bg-white px-3.5 py-2.5 text-slate-700 placeholder:text-slate-400 transition-all"
                   value={formData.category}
                   onChange={handleChange}
                 />
@@ -279,14 +270,14 @@ const UpdateBlog = () => {
 
               {/* Tags */}
               <div>
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5">Tags Matrix</label>
+                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Tags Matrix</label>
                 <div className="relative">
                   <Tag className="absolute left-3.5 top-[11px] text-slate-300" size={13} />
                   <input
                     type="text"
                     name="tags"
                     placeholder="implants, custom..."
-                    className="w-full pl-9 text-xs font-bold rounded-xl border-slate-200/80 focus:border-[#E68736] focus:ring-[#E68736] bg-slate-50/40 pr-3.5 py-2.5 text-slate-700 placeholder-slate-300 transition-all"
+                    className="w-full pl-9 text-xs rounded-xl border-slate-200 focus:border-brand-400 focus:ring-[#E68736] bg-white pr-3.5 py-2.5 text-slate-700 placeholder:text-slate-400 transition-all"
                     value={formData.tags}
                     onChange={handleChange}
                   />
@@ -295,15 +286,15 @@ const UpdateBlog = () => {
 
               {/* Cover Image */}
               <div>
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5">Cover Image Asset</label>
+                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Cover Image Asset</label>
                 {imagePreviewUrl && (
                   <div className="mb-2.5 relative">
                     <img
                       src={imagePreviewUrl}
                       alt="Cover preview"
-                      className="w-full h-24 object-cover rounded-xl border border-orange-100"
+                      className="w-full h-24 object-cover rounded-xl border border-slate-200/80"
                     />
-                    <span className={`absolute bottom-1.5 left-1.5 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md backdrop-blur-sm ${
+                    <span className={`absolute bottom-1.5 left-1.5 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md backdrop-blur-sm ${
                       newImageFile ? 'bg-[#E68736]/80 text-white' : 'bg-black/40 text-white'
                     }`}>
                       {newImageFile ? 'New' : 'Current'}
@@ -312,7 +303,7 @@ const UpdateBlog = () => {
                       <button
                         type="button"
                         onClick={handleRevertImage}
-                        className="absolute top-1.5 right-1.5 text-[9px] font-black bg-red-500/80 text-white px-2 py-0.5 rounded-md"
+                        className="absolute top-1.5 right-1.5 text-[11px] font-bold bg-red-500/80 text-white px-2 py-0.5 rounded-md"
                       >
                         Revert
                       </button>
@@ -326,18 +317,18 @@ const UpdateBlog = () => {
                     type="file"
                     name="featuredImage"
                     accept="image/*"
-                    className="w-full text-xs font-bold rounded-xl border border-slate-200/80 focus:border-[#E68736] focus:ring-[#E68736] bg-slate-50/40 px-3.5 py-2.5 text-slate-700 pl-9"
+                    className="w-full text-xs rounded-xl border border-slate-200 focus:border-brand-400 focus:ring-[#E68736] bg-white px-3.5 py-2.5 text-slate-700 pl-9"
                     onChange={handleImageChange}
                   />
                 </div>
-                <p className="text-[9px] text-slate-400 font-medium mt-1.5">
+                <p className="text-[11px] text-slate-400 font-medium mt-1.5">
                   {newImageFile ? 'New image will be uploaded on save.' : 'Leave empty to keep the current image.'}
                 </p>
               </div>
 
               {/* Visibility State */}
               <div className="pt-4 border-t border-slate-50">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
                   Visibility state
                 </span>
                 <div className="flex p-1 bg-slate-100 rounded-xl border border-slate-200/60 gap-1">
@@ -371,8 +362,8 @@ const UpdateBlog = () => {
           </div>
 
           {/* Tips */}
-          <div className="bg-orange-50/40 border border-orange-100/60 p-5 rounded-2xl shadow-sm shadow-orange-500/[0.01]">
-            <h4 className="text-orange-800 text-[10px] font-black uppercase mb-1.5 tracking-widest">Editor Guidelines</h4>
+          <div className="bg-orange-50/40 border border-slate-200/80/60 p-5 rounded-2xl shadow-sm shadow-orange-500/[0.01]">
+            <h4 className="text-orange-800 text-[11px] font-bold uppercase mb-1.5 tracking-wider">Editor Guidelines</h4>
             <p className="text-orange-700/80 text-[11px] leading-relaxed font-medium">
               Upload a new image to replace the cover. Leave the field empty to keep the existing one — it will be preserved automatically.
             </p>

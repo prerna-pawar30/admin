@@ -222,7 +222,7 @@ export default function VariantSection({
                       {/* Attribute key row */}
                       <div className="flex items-center gap-2 mb-2.5">
                         <input
-                          className="flex-1 px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wide border border-gray-200 rounded-lg bg-white text-[#E68736] outline-none focus:border-[#E68736] focus:ring-2 focus:ring-orange-100"
+                          className="flex-1 px-2.5 py-1.5 text-xs uppercase tracking-wide border border-slate-200 rounded-lg bg-white text-[#E68736] outline-none focus:border-brand-400 focus:ring-2 focus:ring-orange-100"
                           placeholder="Attribute name (e.g. Color)"
                           value={attr.key}
                           onChange={e => {

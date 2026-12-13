@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import PageHeader from "../../ui/PageHeader";
 import React, { useState, useEffect } from "react";
 import { useProductForm } from "./useProductForm";
 import BasicInfoSection from "./BasicInfoSection";
@@ -16,13 +17,9 @@ export default function AddProduct() {
   } = useProductForm();
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-16 px-3 sm:px-5 md:px-8 pt-6 font-sans antialiased">
-      <div className="max-w-6xl mx-auto">
-        {/* Page header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold text-gray-900">Add new product</h1>
-          <p className="text-sm text-gray-500 mt-1">Fill in the details below to add a product to your inventory.</p>
-        </div>
+    <div>
+      <div>
+        <PageHeader title="Add Product" description="Fill in the details below to add a product to your catalog." />
 
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Main form — 2/3 width on xl */}

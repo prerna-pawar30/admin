@@ -122,7 +122,7 @@ export default function DescriptionSection({ commonForm, setCommonForm, handleFi
                 ))}
                 <label className="w-14 h-14 border border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#E68736] hover:bg-orange-50 transition-colors flex-shrink-0 gap-0.5">
                   <UploadCloud size={15} className="text-gray-400" />
-                  <span className="text-[9px] text-gray-400">Upload</span>
+                  <span className="text-[11px] text-gray-400">Upload</span>
                   <input
                     type="file"
                     multiple

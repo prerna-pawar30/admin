@@ -1,272 +1,311 @@
-/* eslint-disable no-unused-vars */
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import Swal from "sweetalert2";
+import { AlertTriangle, CalendarClock, History, ListChecks, Wrench } from "lucide-react";
 import { AttendanceService } from "../../../backend/ApiService";
+import { fetchMyCalendar, fetchTodayStatus } from "../../../store/slices/AttendanceSlice";
+import { EMPTY_LEAVE_FORM } from "../../../constants/LeaveConstants";
+import { validateLeaveForm } from "../../../validators/LeaveValidator";
+import { formatDateKey, formatIstTime } from "../../../utils/IstTime";
+import { socket } from "../../../utils/socket";
 import { PunchCard } from "./PunchCard";
 import { LeaveForm } from "./LeaveApplicationForm";
 import { HistoryTable } from "./AttendanceTable";
+import LeaveTable from "./LeaveTable";
+import PunchOutCorrectionDialog from "./PunchOutCorrectionDialog";
+import { ErrorBlock, LoadingBlock } from "../../ui/StateBlock";
+
+const PAGE_SIZE = 10;
+const REFRESH_TYPES = new Set(["ATTENDANCE_LOG_UPDATED", "LEAVE_APPROVED", "LEAVE_REJECTED", "MISSING_PUNCH_OUT", "HOLIDAY_UPDATED"]);
+
+const errorText = (error, fallback) => error?.response?.data?.message || fallback;
 
 export default function EmployeePortal() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const dispatch = useDispatch();
+  const { today, todayStatus, todayError } = useSelector((state) => state.attendance);
+  const [nowMs, setNowMs] = useState(Date.now());
+  const [busy, setBusy] = useState(false);
   const [activeTab, setActiveTab] = useState("attendance");
-  const [status, setStatus] = useState("OUT"); // OUT, IN, FORGOT, HOLIDAY
-  const [sessionTime, setSessionTime] = useState("00:00:00");
-  const [attendanceHistory, setAttendanceHistory] = useState([]);
-  const [leaveHistory, setLeaveHistory] = useState([]);
-  const [holidays, setHolidays] = useState([]);
-  
-  // Local override to show "PUNCH IN" immediately after submitting a fix
-  const [hasJustSubmittedFix, setHasJustSubmittedFix] = useState(false);
+  const [correctionDay, setCorrectionDay] = useState(null);
 
-  const [leaveFormData, setLeaveFormData] = useState({
-    leaveType: "SICK", 
-    leaveDuration: "FULL_DAY", 
-    fromDate: "", 
-    toDate: "", 
-    leaveReason: ""
+  const [leaveForm, setLeaveForm] = useState({ ...EMPTY_LEAVE_FORM });
+  const [leaveErrors, setLeaveErrors] = useState({});
+  const [balance, setBalance] = useState(null);
+
+  const [lists, setLists] = useState({
+    attendance: { items: [], meta: null, page: 1, loading: true, error: null },
+    leaves: { items: [], meta: null, page: 1, loading: true, error: null },
   });
 
-  const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
+  /* ---------- clock: browser time corrected by the server's clock ---------- */
+  const skewMs = useMemo(() => (today ? new Date(today.serverTime).getTime() - today.receivedAt : 0), [today]);
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now() + skewMs), 1000);
+    return () => clearInterval(timer);
+  }, [skewMs]);
 
-  const updateSessionTimer = useCallback((punchInTime) => {
-    if (!punchInTime) return;
-    const start = new Date(punchInTime.replace('Z', '')).getTime();
-    const now = new Date().getTime();
-    const diff = Math.max(0, now - start);
-    const h = Math.floor(diff / 3600000).toString().padStart(2, '0');
-    const m = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
-    const s = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
-    setSessionTime(`${h}:${m}:${s}`);
+  /* ---------- loaders ---------- */
+  const loadList = useCallback(async (key, page) => {
+    setLists((previous) => ({ ...previous, [key]: { ...previous[key], page, loading: true, error: null } }));
+    try {
+      const response =
+        key === "attendance"
+          ? await AttendanceService.getMyAttendance({ page, limit: PAGE_SIZE })
+          : await AttendanceService.getMyLeaveRequests({ page, limit: PAGE_SIZE });
+      setLists((previous) => ({ ...previous, [key]: { items: response.data || [], meta: response.meta, page, loading: false, error: null } }));
+    } catch (error) {
+      setLists((previous) => ({ ...previous, [key]: { ...previous[key], loading: false, error: errorText(error, "Could not load the list") } }));
+    }
   }, []);
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
+  const loadBalance = useCallback(async () => {
     try {
-      const [attendanceRes, holidayRes] = await Promise.all([
-        AttendanceService.getMyAttendance(),
-        AttendanceService.getHolidays()
-      ]);
-
-      if (holidayRes && holidayRes.success) {
-        setHolidays(holidayRes.data || []);
-      }
-
-      if (attendanceRes && attendanceRes.success) {
-        const allData = attendanceRes.data || [];
-        
-        setAttendanceHistory(allData.filter(item => 
-          item.dayType && !item.dayType.includes("LEAVE") && !item.dayType.includes("HOLIDAY")
-        ));
-        const groupedLeaves = [];
-  const seenRequestIds = new Set();
-
-  allData.forEach(item => {
-    // Check if this item is a leave
-    const isLeave = (item.dayType && item.dayType.includes("LEAVE")) || item.leaveType;
-    
-    if (isLeave) {
-      // Create a unique ID for this specific leave application.
-      // We use leaveRequestId if available, otherwise combine fields to identify it.
-      const uniqueId = item.leaveRequestId || `${item.fromDate}-${item.leaveType}-${item.leaveReason}`;
-      
-      if (!seenRequestIds.has(uniqueId)) {
-        seenRequestIds.add(uniqueId);
-        groupedLeaves.push(item); // Only add the first instance of this request
-      }
+      const response = await AttendanceService.getLeaveBalance();
+      setBalance(response.data);
+    } catch {
+      setBalance(null); // the form still works without the balance strip
     }
-  });
-  setLeaveHistory(groupedLeaves);
+  }, []);
 
-        const todayRecord = allData.find(item => item.date && item.date.startsWith(todayStr));
-        const isHolidayToday = (holidayRes.data || []).some(h => h.date && h.date.startsWith(todayStr));
-
-        // --- UPDATED LOGIC ---
-        if (todayRecord && todayRecord.punchIn && !todayRecord.punchOut) {
-          // 1. User is currently Punched In
-          setStatus("IN");
-          updateSessionTimer(todayRecord.punchIn);
-        } else if (isHolidayToday) {
-          // 2. Today is a Holiday
-          setStatus("HOLIDAY");
-          setSessionTime("00:00:00");
-        } else if (todayRecord && todayRecord.punchIn && todayRecord.punchOut) {
-          // 3. User already finished a session today. Show "PUNCH IN" for next session.
-          setStatus("OUT");
-          setSessionTime("00:00:00");
-        } else {
-          // 4. No session today yet, check for unresolved past days
-          const hasUnresolvedForgot = allData.some(item => {
-            const isPastDay = item.date.slice(0, 10) < todayStr;
-            const hasPunchIn = !!item.punchIn;
-            const missingPunchOut = !item.punchOut;
-            const isPending = item.punchOutRequestStatus === "PENDING" || 
-                              (Array.isArray(item.status) ? item.status.includes("PENDING") : item.status === "PENDING");
-            const isAbsent = Array.isArray(item.status) 
-              ? item.status.includes("ABSENT") 
-              : item.status === "ABSENT";
-            const isLeaveOrHoliday = Array.isArray(item.dayType) 
-              ? item.dayType.some(d => d.includes("LEAVE") || d.includes("HOLIDAY"))
-              : item.dayType?.includes("LEAVE") || item.dayType?.includes("HOLIDAY");
-            const isAdminHandled = item.requiresAdminApproval === true || item.adminAdjusted === true;
-
-            return isPastDay && hasPunchIn && missingPunchOut && !isPending && !isAbsent && !isLeaveOrHoliday && !isAdminHandled;
-          });
-
-          setStatus((hasUnresolvedForgot && !hasJustSubmittedFix) ? "FORGOT" : "OUT");
-          setSessionTime("00:00:00");
-        }
-      }
-    } catch (err) {
-      console.error("Fetch failed:", err);
-      setStatus("OUT");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [todayStr, updateSessionTimer, hasJustSubmittedFix]);
-
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const refreshAll = useCallback(() => {
+    dispatch(fetchTodayStatus());
+    loadList("attendance", 1);
+    loadList("leaves", 1);
+    loadBalance();
+  }, [dispatch, loadList, loadBalance]);
 
   useEffect(() => {
-    const clock = setInterval(() => {
-      setCurrentTime(new Date());
-      if (status === "IN") {
-        const todayRecord = attendanceHistory.find(item => item.date.startsWith(todayStr));
-        if (todayRecord) updateSessionTimer(todayRecord.punchIn);
-      }
-    }, 1000);
-    return () => clearInterval(clock);
-  }, [status, attendanceHistory, todayStr, updateSessionTimer]);
+    refreshAll();
+  }, [refreshAll]);
 
-  const handlePunchAction = async () => {
-    if (status === "HOLIDAY") {
-      Swal.fire("Holiday", "Punching is disabled on holidays.", "info");
+  useEffect(() => {
+    const onNotification = (notification) => {
+      if (REFRESH_TYPES.has(notification?.type)) refreshAll();
+    };
+    socket.on("newNotification", onNotification);
+    return () => socket.off("newNotification", onNotification);
+  }, [refreshAll]);
+
+  const correctableDates = useMemo(
+    () => new Set((today?.missingPunchOuts || []).filter((day) => day.canRequestCorrection).map((day) => day.date)),
+    [today]
+  );
+
+  /* ---------- actions ---------- */
+  const afterChange = () => {
+    dispatch(fetchTodayStatus());
+    dispatch(fetchMyCalendar(today ? { month: Number(today.date.slice(5, 7)), year: Number(today.date.slice(0, 4)) } : {}));
+    loadList("attendance", 1);
+  };
+
+  const handlePunchIn = async () => {
+    setBusy(true);
+    try {
+      await AttendanceService.punchIn();
+      Swal.fire("Punched in", "Have a productive day!", "success");
+      afterChange();
+    } catch (error) {
+      Swal.fire("Could not punch in", errorText(error, "Please try again"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePunchOut = async () => {
+    const confirm = await Swal.fire({
+      title: "Punch out now?",
+      text: "Your punch-out time is recorded by the server.",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#E68736",
+    });
+    if (!confirm.isConfirmed) return;
+    setBusy(true);
+    try {
+      await AttendanceService.punchOut();
+      Swal.fire("Punched out", "Great work today!", "success");
+      afterChange();
+    } catch (error) {
+      Swal.fire("Could not punch out", errorText(error, "Please try again"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLeaveSubmit = async (event) => {
+    event.preventDefault();
+    let payload;
+    try {
+      payload = validateLeaveForm(leaveForm);
+      setLeaveErrors({});
+    } catch (validation) {
+      setLeaveErrors(validation.validationErrors || {});
       return;
     }
-
+    setBusy(true);
     try {
-      setIsLoading(true);
-      if (status === "OUT") {
-        await AttendanceService.punchIn();
-        setHasJustSubmittedFix(false);
-        Swal.fire("Punched In", "Have a productive day!", "success");
-      } 
-      else if (status === "IN") {
-        // Standard Punch Out with +5:30 adjustment
-        const now = new Date();
-        const adjustedTime = new Date(now.getTime() + (5.5 * 60 * 60 * 1000));
-        await AttendanceService.punchOut({ punchOutTime: adjustedTime.toISOString() });
-        Swal.fire("Punched Out", "Great work today!", "success");
-      } 
-      else if (status === "FORGOT") {
-        const { value: formValues } = await Swal.fire({
-          title: "Resolve Missing Punch Out",
-          html:
-            `<div class="text-left">` +
-            `<label class="block text-sm font-bold mb-1">Actual Punch-out Time:</label>` +
-            `<input id="swal-time" type="datetime-local" class="swal2-input" style="width: 85%;">` +
-            `<label class="block text-sm font-bold mt-4 mb-1">Reason:</label>` +
-            `<input id="swal-reason" type="text" placeholder="e.g., Forgot to punch out" class="swal2-input" style="width: 85%;">` +
-            `</div>`,
-          focusConfirm: false,
-          showCancelButton: true,
-          preConfirm: () => {
-            const time = document.getElementById('swal-time').value;
-            const reason = document.getElementById('swal-reason').value;
-            if (!time || !reason) {
-              Swal.showValidationMessage('Both time and reason are required');
-            }
-            return { requestedPunchOut: time, reason: reason };
-          }
-        });
-
-        if (formValues) {
-          // Fix Log submission with +5:30 adjustment
-          const userDate = new Date(formValues.requestedPunchOut);
-          const adjustedPunchOut = new Date(userDate.getTime() + (5.5 * 60 * 60 * 1000));
-          
-          await AttendanceService.submitPunchOutRequest({
-            requestedPunchOut: adjustedPunchOut.toISOString(),
-            reason: formValues.reason
-          });
-          
-          setHasJustSubmittedFix(true);
-          setStatus("OUT");
-          Swal.fire("Request Sent", "Your request is pending. You can now punch in.", "success");
-        } else {
-          setIsLoading(false);
-          return;
-        }
-      }
-      fetchData();
-    } catch (err) { 
-      const serverMsg = err.response?.data?.message;
-      if (serverMsg === "Already sent for admin approval") {
-        setHasJustSubmittedFix(true);
-        setStatus("OUT");
-        Swal.fire("Pending", "Request already exists.", "info");
-      } else {
-        Swal.fire("Error", serverMsg || "Action failed", "error"); 
-      }
-    } finally { 
-      setIsLoading(false); 
+      const response = await AttendanceService.submitLeaveRequest(payload);
+      Swal.fire("Leave requested", `${response.data?.totalDays ?? ""} day(s) sent for approval`, "success");
+      setLeaveForm({ ...EMPTY_LEAVE_FORM });
+      loadList("leaves", 1);
+      loadBalance();
+      setActiveTab("leaves");
+    } catch (error) {
+      const details = error.response?.data?.error?.details;
+      if (details?.length) setLeaveErrors(Object.fromEntries(details.map((detail) => [detail.field, detail.message])));
+      Swal.fire("Could not apply", errorText(error, "Please check the form"), "error");
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleLeaveSubmit = async (e) => {
-    e.preventDefault();
-    setIsLoading(true);
+  const handleCancelLeave = async (leave) => {
+    const confirm = await Swal.fire({ title: "Cancel this leave request?", icon: "warning", showCancelButton: true, confirmButtonColor: "#ef4444" });
+    if (!confirm.isConfirmed) return;
     try {
-      await AttendanceService.submitLeaveRequest(leaveFormData);
-      Swal.fire("Success", "Leave application submitted", "success");
-      setLeaveFormData({ leaveType: "SICK", leaveDuration: "FULL_DAY", fromDate: "", toDate: "", leaveReason: "" });
-      fetchData();
-    } catch (err) { 
-      Swal.fire("Error", err.response?.data?.message || "Failed", "error"); 
-    } finally { 
-      setIsLoading(false); 
+      await AttendanceService.cancelLeaveRequest(leave.approvalId);
+      Swal.fire("Cancelled", "Your leave request was cancelled.", "success");
+      loadList("leaves", lists.leaves.page);
+      loadBalance();
+    } catch (error) {
+      Swal.fire("Could not cancel", errorText(error, "Please try again"), "error");
     }
   };
 
+  const openCorrection = (day) => setCorrectionDay({ date: day.date, punchIn: day.punchIn });
+
+  const tabs = [
+    { key: "attendance", label: "Attendance", icon: ListChecks, count: lists.attendance.meta?.total },
+    { key: "leaves", label: "Leave history", icon: History, count: lists.leaves.meta?.total },
+  ];
+
+  /* ---------- render ---------- */
   return (
-    <div className="min-h-screen p-4 md:p-8 md:py-20 font-sans ">
-      <div className="max-w-7xl mx-auto space-y-8">
-        <h1 className="text-3xl font-black text-slate-800 tracking-tight">Employee Workspace</h1>
-        
-        <div className="grid lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-4">
-            <PunchCard 
-              currentTime={currentTime} 
-              status={status} 
-              sessionTime={sessionTime} 
-              isLoading={isLoading} 
-              onPunch={handlePunchAction} 
-            />
+    <div>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <CalendarClock size={20} />
           </div>
-          <div className="lg:col-span-8">
-            <LeaveForm 
-              formData={leaveFormData} 
-              setFormData={setLeaveFormData} 
-              onSubmit={handleLeaveSubmit} 
-              isLoading={isLoading} 
-            />
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">My Attendance</h1>
+            <p className="text-xs text-slate-400">Punch in / out, apply for leave and see your history</p>
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
-          <HistoryTable 
-            activeTab={activeTab} 
-            setActiveTab={setActiveTab} 
-            attendanceHistory={attendanceHistory} 
-            leaveHistory={leaveHistory} 
-            formatIST={(d) => d ? new Date(d.replace('Z', '')).toLocaleTimeString("en-IN", { 
-              hour: "2-digit", 
-              minute: "2-digit", 
-              hour12: true 
-            }) : "--:--"} 
-          />
+        {/* Missing punch-out */}
+        {today?.missingPunchOuts?.length > 0 && (
+          <div className="overflow-hidden rounded-2xl border border-amber-200 bg-amber-50">
+            <div className="flex items-center gap-2 border-b border-amber-200/70 px-5 py-3 text-sm font-bold text-amber-800">
+              <AlertTriangle size={16} /> Missing punch-out
+            </div>
+            <ul className="divide-y divide-amber-200/60">
+              {today.missingPunchOuts.map((day) => (
+                <li key={day.date} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm text-amber-900">
+                  <span>
+                    <span className="font-bold">{formatDateKey(day.date)}</span>
+                    <span className="text-amber-700"> · in at {formatIstTime(day.punchIn)} IST</span>
+                  </span>
+                  {day.pendingRequest ? (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">Correction requested · waiting for approval</span>
+                  ) : day.canRequestCorrection ? (
+                    <button
+                      type="button"
+                      onClick={() => openCorrection(day)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-amber-950 shadow-sm transition-colors hover:bg-amber-500"
+                    >
+                      <Wrench size={13} /> Request punch-out correction
+                    </button>
+                  ) : (
+                    <span className="text-xs text-amber-700">Older than {today.rules?.punchOutCorrectionWindowDays} days · contact HR</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Punch + Leave */}
+        <div className="grid gap-6 lg:grid-cols-5">
+          <div className="lg:col-span-2">
+            {todayStatus === "loading" && !today ? (
+              <div className="rounded-2xl border border-slate-100 bg-white shadow-sm"><LoadingBlock text="Loading today" /></div>
+            ) : todayError && !today ? (
+              <div className="rounded-2xl border border-slate-100 bg-white shadow-sm"><ErrorBlock message={todayError} onRetry={() => dispatch(fetchTodayStatus())} /></div>
+            ) : (
+              <PunchCard today={today} nowMs={nowMs} isBusy={busy} onPunchIn={handlePunchIn} onPunchOut={handlePunchOut} />
+            )}
+          </div>
+          <div className="lg:col-span-3">
+            <LeaveForm formData={leaveForm} setFormData={setLeaveForm} onSubmit={handleLeaveSubmit} isLoading={busy} errors={leaveErrors} balance={balance} />
+          </div>
+        </div>
+
+        {/* History */}
+        <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+          <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <h2 className="text-base font-bold text-slate-800">History</h2>
+            <div className="inline-flex rounded-2xl bg-slate-100 p-1" role="tablist">
+              {tabs.map(({ key, label, icon: Icon, count }) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === key}
+                  onClick={() => setActiveTab(key)}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+                    activeTab === key ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon size={14} />
+                  {label}
+                  {count > 0 && (
+                    <span className={`rounded-full px-1.5 text-[11px] ${activeTab === key ? "bg-orange-100 text-orange-700" : "bg-slate-200 text-slate-600"}`}>{count}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="p-2 sm:p-4">
+            {activeTab === "attendance" ? (
+              <HistoryTable
+                data={lists.attendance.items}
+                meta={lists.attendance.meta}
+                loading={lists.attendance.loading}
+                error={lists.attendance.error}
+                onRetry={() => loadList("attendance", lists.attendance.page)}
+                page={lists.attendance.page}
+                setPage={(page) => loadList("attendance", typeof page === "function" ? page(lists.attendance.page) : page)}
+                correctableDates={correctableDates}
+                onRequestCorrection={openCorrection}
+              />
+            ) : (
+              <LeaveTable
+                data={lists.leaves.items}
+                meta={lists.leaves.meta}
+                loading={lists.leaves.loading}
+                error={lists.leaves.error}
+                onRetry={() => loadList("leaves", lists.leaves.page)}
+                page={lists.leaves.page}
+                setPage={(page) => loadList("leaves", typeof page === "function" ? page(lists.leaves.page) : page)}
+                onCancel={handleCancelLeave}
+              />
+            )}
+          </div>
         </div>
       </div>
+
+      <PunchOutCorrectionDialog
+        day={correctionDay}
+        onClose={() => setCorrectionDay(null)}
+        onError={(message) => Swal.fire("Could not send", message, "error")}
+        onSubmitted={() => {
+          setCorrectionDay(null);
+          Swal.fire("Request sent", "An admin will review your punch-out correction.", "success");
+          afterChange();
+        }}
+      />
     </div>
   );
 }

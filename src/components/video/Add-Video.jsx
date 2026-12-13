@@ -1,3 +1,4 @@
+import PageHeader from "../ui/PageHeader";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom"; // Hook for routing redirection
 import Swal from "sweetalert2";
@@ -62,34 +63,18 @@ export default function AddProductVideo({ productId }) {
   };
 
   return (
-    <div className="py-20 flex items-center justify-center bg-slate-50/30 px-4">
+    <div>
+      <PageHeader icon={Video} title="Add Video" description="Add a YouTube video to show on the website." />
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-3xl w-full max-w-lg border border-orange-100 relative overflow-hidden flex flex-col shadow-2xl shadow-slate-100/80"
+        className="relative flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"
       >
-        {/* Top Brand Indicator Color Accent Strip */}
-        <div className="h-1.5 w-full bg-[#E68736]" />
-
-        {/* Header Branding Module */}
-        <div className="text-center p-8 pb-4">
-          <div className="w-12 h-12 rounded-2xl bg-orange-50 text-[#E68736] flex items-center justify-center mx-auto mb-3">
-            <Video size={22} strokeWidth={2.5} />
-          </div>
-          <h2 className="text-2xl font-black text-slate-800 tracking-tight">
-            Add Product Video
-          </h2>
-          <p className="text-slate-400 text-xs font-bold uppercase tracking-wider mt-1">
-            Catalog Management
-          </p>
-        </div>
-
-        {/* Input Parameters Container Workspace */}
-        <div className="px-8 pb-8 space-y-5">
+        <div className="space-y-5 p-5 sm:p-7">
           
           {/* Title Field Input Block */}
           <div className="space-y-1.5">
-            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-0.5">
-              Video Title / Descriptor
+            <label className="block text-xs font-semibold text-slate-600">
+              Video title
             </label>
             <input
               type="text"
@@ -104,8 +89,8 @@ export default function AddProductVideo({ productId }) {
 
           {/* YouTube URL Field Input Block */}
           <div className="space-y-1.5">
-            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-0.5">
-              Verified YouTube Stream URL
+            <label className="block text-xs font-semibold text-slate-600">
+              YouTube URL
             </label>
             <input
               type="url"

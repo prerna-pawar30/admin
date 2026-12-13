@@ -1,3 +1,5 @@
+import PageHeader from "../ui/PageHeader";
+import { Dialog, DialogBody, DialogButton, DialogFooter, DialogHeader } from "../ui/Dialog";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   MessageSquareQuote,
@@ -100,30 +102,24 @@ const TestimonialModal = ({ mode, initial, onClose, onSaved }) => {
     "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none focus:border-[#E68736] focus:ring-2 focus:ring-orange-100";
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-start justify-center overflow-y-auto bg-black/40 backdrop-blur-sm p-4 sm:p-8">
-      <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h3 className="text-lg font-black text-slate-900">
-            {mode === "edit" ? "Edit Testimonial" : "Add Testimonial"}
-          </h3>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <form onSubmit={submit} className="space-y-4 px-6 py-5">
+    <Dialog open onClose={onClose} size="lg" label={mode === "edit" ? "Edit testimonial" : "Add testimonial"}>
+      <DialogHeader
+        icon={MessageSquareQuote}
+        title={mode === "edit" ? "Edit testimonial" : "Add testimonial"}
+        subtitle="Customer feedback shown on the website"
+        onClose={onClose}
+      />
+      <DialogBody>
+        <form id="testimonial-form" onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1 block text-xs font-semibold text-slate-500">
                 Name *
               </label>
               <input className={field} value={form.name} onChange={set("name")} />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1 block text-xs font-semibold text-slate-500">
                 Email *
               </label>
               <input
@@ -134,7 +130,7 @@ const TestimonialModal = ({ mode, initial, onClose, onSaved }) => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1 block text-xs font-semibold text-slate-500">
                 Contact Number
               </label>
               <input
@@ -144,7 +140,7 @@ const TestimonialModal = ({ mode, initial, onClose, onSaved }) => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1 block text-xs font-semibold text-slate-500">
                 Organization
               </label>
               <input
@@ -154,7 +150,7 @@ const TestimonialModal = ({ mode, initial, onClose, onSaved }) => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1 block text-xs font-semibold text-slate-500">
                 Purchased Product
               </label>
               <input
@@ -164,7 +160,7 @@ const TestimonialModal = ({ mode, initial, onClose, onSaved }) => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1 block text-xs font-semibold text-slate-500">
                 Display Order
               </label>
               <input
@@ -178,7 +174,7 @@ const TestimonialModal = ({ mode, initial, onClose, onSaved }) => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+            <label className="mb-1 block text-xs font-semibold text-slate-500">
               Feedback *
             </label>
             <textarea
@@ -190,7 +186,7 @@ const TestimonialModal = ({ mode, initial, onClose, onSaved }) => {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+            <label className="mb-1 block text-xs font-semibold text-slate-500">
               Suggestions
             </label>
             <textarea
@@ -213,26 +209,17 @@ const TestimonialModal = ({ mode, initial, onClose, onSaved }) => {
             Publish on website
           </label>
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold uppercase text-slate-600 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#E68736] px-5 py-2.5 text-xs font-bold uppercase text-white shadow-lg shadow-orange-200 disabled:opacity-60"
-            >
-              {saving && <Loader2 size={14} className="animate-spin" />}
-              {mode === "edit" ? "Save Changes" : "Add Testimonial"}
-            </button>
-          </div>
         </form>
-      </div>
-    </div>
+      </DialogBody>
+      <DialogFooter>
+        <DialogButton tone="ghost" onClick={onClose}>
+          Cancel
+        </DialogButton>
+        <DialogButton tone="primary" type="submit" form="testimonial-form" isLoading={saving} className="flex-1 sm:flex-none">
+          {mode === "edit" ? "Save changes" : "Add testimonial"}
+        </DialogButton>
+      </DialogFooter>
+    </Dialog>
   );
 };
 
@@ -243,7 +230,7 @@ const TestimonialCard = ({ item, busy, onToggle, onEdit, onDelete }) => (
   <div className="group flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 transition-all hover:border-[#E68736]/60 hover:shadow-md">
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-orange-100 text-sm font-black text-[#E68736]">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-orange-100 text-sm font-bold text-[#E68736]">
           {initials(item.name)}
         </span>
         <div>
@@ -257,7 +244,7 @@ const TestimonialCard = ({ item, busy, onToggle, onEdit, onDelete }) => (
       </div>
 
       <span
-        className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
+        className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
           item.isActive
             ? "bg-green-50 text-green-600"
             : "bg-slate-100 text-slate-500"
@@ -428,30 +415,26 @@ const TestimonialsPage = () => {
   const totalPages = pagination.totalPages || 1;
 
   return (
-    <div className="min-h-screen bg-slate-50/30 p-4 sm:p-6 lg:p-10">
-      <div className="mx-auto max-w-6xl">
-        {/* HEADER */}
-        <header className="mb-8 flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="flex items-center gap-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-              <MessageSquareQuote className="text-[#E68736]" size={28} />
-              Testimonials
-            </h1>
-            <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
-              Curate customer feedback shown on the website.
-            </p>
-          </div>
-          <button
-            onClick={() => setModal({ mode: "create", initial: {} })}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#E68736] px-4 py-2.5 text-xs font-bold uppercase text-white shadow-lg shadow-orange-200"
-          >
-            <Plus size={16} /> Add Testimonial
-          </button>
-        </header>
+    <div>
+      <div>
+        <PageHeader
+          icon={MessageSquareQuote}
+          title="Testimonials"
+          description="Customer feedback shown on the website."
+          actions={
+            <button
+              type="button"
+              onClick={() => setModal({ mode: "create", initial: {} })}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-600"
+            >
+              <Plus size={16} strokeWidth={2.5} /> Add testimonial
+            </button>
+          }
+        />
 
         {/* CONTROLS */}
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex gap-1.5 rounded-xl border border-slate-200 bg-white p-1">
+          <div className="inline-flex gap-1 rounded-xl bg-slate-100 p-1">
             {STATUS_TABS.map((tab) => (
               <button
                 key={tab.key}
@@ -459,10 +442,10 @@ const TestimonialsPage = () => {
                   setStatus(tab.key);
                   setPage(1);
                 }}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide transition-all ${
+                className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
                   status === tab.key
-                    ? "bg-[#E68736] text-white"
-                    : "text-slate-500 hover:text-slate-800"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {tab.label}
@@ -488,7 +471,7 @@ const TestimonialsPage = () => {
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-3 py-32">
             <Loader2 className="animate-spin text-[#E68736]" size={40} />
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Loading testimonials
             </p>
           </div>

@@ -1,20 +1,34 @@
-/* eslint-disable no-unused-vars */
-import React, { useEffect, useState } from 'react';
-import { CustomerService } from '../../../backend/ApiService'; 
-import { Mail, Phone, Box, CheckCircle2, Search, Library, RefreshCw } from 'lucide-react'; 
-import Pagination from '../../ui/Pagination'; 
-import Swal from 'sweetalert2';
+import PageHeader, { SearchInput } from "../../ui/PageHeader";
+import React, { useEffect, useMemo, useState } from "react";
+import { CustomerService } from "../../../backend/ApiService";
+import { Mail, Phone, Box, CheckCircle2, Library, RefreshCw, Building2, Clock, Truck } from "lucide-react";
+import Pagination from "../../ui/Pagination";
+import InitialsAvatar from "../../ui/InitialsAvatar";
+import Swal from "sweetalert2";
+
+/**
+ * ScanBridge requests: one row per request with a "Mark delivered" action. Pending / delivered
+ * tabs on top. Table-style rows from `lg` up, cards below; never scrolls sideways.
+ */
+
+const ROW_GRID = "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1fr)_150px]";
+
+const isDeliveredValue = (value) => value === true || value === "true" || value === 1;
+
+const TABS = [
+  { key: "all", label: "All" },
+  { key: "pending", label: "Pending" },
+  { key: "delivered", label: "Delivered" },
+];
 
 const ScanbridgeLibrary = () => {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [tab, setTab] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
+  const [updatingId, setUpdatingId] = useState(null);
   const itemsPerPage = 10;
-
-  useEffect(() => {
-    fetchCustomers();
-  }, []);
 
   const fetchCustomers = async () => {
     try {
@@ -29,203 +43,235 @@ const ScanbridgeLibrary = () => {
     }
   };
 
+  useEffect(() => {
+    fetchCustomers();
+  }, []);
+
   const handlePatch = async (customerId, logId) => {
     const result = await Swal.fire({
-      title: 'Confirm Delivery',
-      text: "Are you sure you want to mark this as delivered?",
-      icon: 'question',
+      title: "Mark as delivered?",
+      text: "The request will move to Delivered.",
+      icon: "question",
       showCancelButton: true,
-      confirmButtonColor: '#E68A45',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, mark delivered',
-      borderRadius: '15px'
+      confirmButtonText: "Mark delivered",
+      reverseButtons: true,
     });
+    if (!result.isConfirmed) return;
 
-    if (result.isConfirmed) {
-      try {
-        const payload = { customerId, logId, isdelivered: true };
-        
-        await CustomerService.updateScanbridgeStatus(payload);
-        
-        // Optimistic State Update
-        setCustomers(prev => prev.map(item => 
-          item.logId === logId ? { ...item, isdelivered: true } : item
-        ));
-
-        await Swal.fire({
-          title: 'Success!',
-          text: 'Status updated to Delivered.',
-          icon: 'success',
-          timer: 1500,
-          showConfirmButton: false,
-        });
-
-        fetchCustomers(); 
-      } catch (err) {
-        Swal.fire({
-          title: 'Update Failed',
-          text: 'The server could not update the status.',
-          icon: 'error',
-          confirmButtonColor: '#E68A45'
-        });
-      }
+    setUpdatingId(logId);
+    try {
+      await CustomerService.updateScanbridgeStatus({ customerId, logId, isdelivered: true });
+      setCustomers((prev) => prev.map((item) => (item.logId === logId ? { ...item, isdelivered: true } : item)));
+      Swal.fire({ title: "Delivered", text: "Status updated.", icon: "success", timer: 1400, showConfirmButton: false });
+      fetchCustomers();
+    } catch {
+      Swal.fire({ title: "Update failed", text: "The server could not update the status.", icon: "error" });
+    } finally {
+      setUpdatingId(null);
     }
   };
 
-  const filteredCustomers = customers.filter(item => 
-    item?.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item?.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item?.lastName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item?.companyName?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const counts = useMemo(() => {
+    const delivered = customers.filter((item) => isDeliveredValue(item.isdelivered)).length;
+    return { all: customers.length, delivered, pending: customers.length - delivered };
+  }, [customers]);
 
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = filteredCustomers.slice(indexOfFirstItem, indexOfLastItem);
+  const filtered = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return customers.filter((item) => {
+      const delivered = isDeliveredValue(item.isdelivered);
+      if (tab === "pending" && delivered) return false;
+      if (tab === "delivered" && !delivered) return false;
+      if (!term) return true;
+      return [item?.email, item?.firstName, item?.lastName, item?.companyName, item?.brandName, item?.mobileNumber].some(
+        (value) => value && String(value).toLowerCase().includes(term)
+      );
+    });
+  }, [customers, searchTerm, tab]);
 
-  if (loading && customers.length === 0) return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-slate-50/50 gap-3">
-      <RefreshCw className="animate-spin text-[#E68A45]" size={32} />
-      <div className="text-[#E68A45] font-bold text-sm uppercase tracking-widest">
-        Loading Scanbridge Records...
-      </div>
-    </div>
-  );
+  const indexOfFirstItem = (currentPage - 1) * itemsPerPage;
+  const currentItems = filtered.slice(indexOfFirstItem, indexOfFirstItem + itemsPerPage);
+
+  const changeTab = (next) => {
+    setTab(next);
+    setCurrentPage(1);
+  };
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 lg:p-10 font-sans bg-slate-50/50 text-slate-800">
-      <div className="max-w-7xl mx-auto space-y-6">
-        
-        {/* TOP CONTROLS CAPTION */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-orange-50 rounded-xl text-[#E68A45]">
-              <Library size={24} />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                Scanbridge <span className="text-[#E68A45]">Fulfillment</span>
-              </h2>
-              <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mt-0.5">
-                Manage logistics operations and track customer packages
-              </p>
-            </div>
-          </div>
+    <div className="min-w-0 text-slate-800">
+      <PageHeader
+        icon={Library}
+        title="ScanBridge Requests"
+        description="Track ScanBridge orders and update their fulfilment status."
+        badge={counts.pending ? `${counts.pending} pending` : undefined}
+        actions={
+          <SearchInput
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search name, email, company…"
+          />
+        }
+      />
 
-          <div className="relative w-full md:w-96">
-            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
-              <Search size={18} />
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {TABS.map((item) => {
+          const isActive = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => changeTab(item.key)}
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+                isActive ? "bg-slate-900 text-white shadow-sm" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              {item.label}
+              <span className={`rounded-full px-1.5 text-[11px] font-bold ${isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"}`}>
+                {counts[item.key]}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        {loading && customers.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-20">
+            <RefreshCw className="animate-spin text-brand-500" size={26} />
+            <span className="text-xs font-semibold text-slate-500">Loading ScanBridge requests…</span>
+          </div>
+        ) : currentItems.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-500">
+              <Library size={22} />
             </span>
-            <input
-              type="text"
-              placeholder="Search by name, email or company..."
-              className="block w-full pl-10 pr-4 py-2.5 bg-slate-50/50 border border-slate-200 rounded-xl text-sm font-medium outline-none transition-all focus:bg-white focus:ring-2 focus:ring-orange-500/10 focus:border-[#E68A45]"
-              value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-            />
+            <p className="text-sm font-bold text-slate-700">
+              {searchTerm ? "No requests match your search" : tab === "pending" ? "No pending requests" : tab === "delivered" ? "Nothing delivered yet" : "No ScanBridge requests yet"}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {searchTerm ? "Try a different name, email or company." : "New requests from the website will show up here."}
+            </p>
           </div>
-        </div>
+        ) : (
+          <>
+            <div className={`hidden gap-x-4 border-b border-slate-100 bg-slate-50/70 px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 lg:grid ${ROW_GRID}`}>
+              <span>Customer</span>
+              <span>Email &amp; phone</span>
+              <span>Request</span>
+              <span className="text-right">Status</span>
+            </div>
 
-        {/* CORE TABLE VIEW COMPONENT */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
-          {/* Responsive Header Hidden on Mobile grids */}
-          <div className="hidden md:grid grid-cols-4 bg-[#E68A45] text-white p-5 font-bold text-xs uppercase tracking-wider">
-            <div>Customer Profile</div>
-            <div>Contact Info</div>
-            <div>Log Detail</div>
-            <div className="text-right pr-4">Action</div>
-          </div>
+            <ul className="divide-y divide-slate-100">
+              {currentItems.map((item) => {
+                const isDelivered = isDeliveredValue(item.isdelivered);
+                const name = `${item.firstName || ""} ${item.lastName || ""}`.trim() || "Unnamed customer";
 
-          <div className="divide-y divide-slate-100">
-            {currentItems.map((item) => {
-              const isDelivered = item.isdelivered === true || 
-                                  item.isdelivered === "true" || 
-                                  item.isdelivered === 1;
-
-              return (
-                <div key={item.logId} className="grid grid-cols-1 md:grid-cols-4 p-5 md:p-6 gap-4 md:gap-2 items-center hover:bg-slate-50/40 transition-colors group relative">
-                  
-                  {/* Column 1: Profile */}
-                  <div>
-                    <span className="md:hidden block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Customer Profile</span>
-                    <h3 className="text-slate-900 font-bold text-sm uppercase tracking-tight">
-                      {item.firstName} {item.lastName}
-                    </h3>
-                    <p className="text-[#E68A45] text-xs font-semibold mt-0.5">{item.companyName || 'N/A'}</p>
-                  </div>
-
-                  {/* Column 2: Contact Info */}
-                  <div>
-                    <span className="md:hidden block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Contact Info</span>
-                    <div className="text-slate-500 text-xs space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Mail size={14} className="text-slate-400 group-hover:text-[#E68A45] transition-colors" /> 
-                        <span className="truncate max-w-[180px]">{item.email}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Phone size={14} className="text-slate-400 group-hover:text-[#E68A45] transition-colors" /> 
-                        <span>{item.mobileNumber || "N/A"}</span>
-                      </div>
+                const nameBlock = (
+                  <div className="flex min-w-0 items-center gap-3">
+                    <InitialsAvatar name={name} />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold capitalize text-slate-800" title={name}>
+                        {name.toLowerCase()}
+                      </p>
+                      <p className="flex min-w-0 items-center gap-1 text-xs font-medium text-brand-600">
+                        <Building2 size={12} className="shrink-0" />
+                        <span className="truncate">{item.companyName || "No company"}</span>
+                      </p>
                     </div>
                   </div>
+                );
 
-                  {/* Column 3: Log Specifications */}
-                  <div>
-                    <span className="md:hidden block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Log Detail</span>
-                    <div className="inline-flex flex-col items-start">
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider ${
-                        isDelivered ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-[#E68A45]"
-                      }`}>
-                        <Box size={11} />
-                        {item.category || "Scanbridge"}
-                      </span>
-                      <p className="text-[11px] text-slate-400 mt-1 font-medium pl-0.5">Brand: {item.brandName || "N/A"}</p>
-                    </div>
-                  </div>
-
-                  {/* Column 4: Delivery Button Actions */}
-                  <div className="text-left md:text-right">
-                    <button 
-                      disabled={isDelivered}
-                      onClick={() => handlePatch(item.customerId, item.logId)}
-                      className={`inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold transition-all border w-full md:w-auto shadow-sm ${
-                        isDelivered 
-                          ? "bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed" 
-                          : "bg-white text-[#E68A45] border-orange-200 hover:bg-[#E68A45] hover:text-white active:scale-95"
+                const request = (
+                  <div className="min-w-0">
+                    <span
+                      className={`inline-flex max-w-full items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                        isDelivered ? "bg-emerald-50 text-emerald-700" : "bg-brand-50 text-brand-700"
                       }`}
                     >
-                      {isDelivered ? (
-                        <>
-                          <CheckCircle2 size={14} className="text-emerald-500" /> 
-                          <span>Delivered</span>
-                        </>
-                      ) : (
-                        "Mark Delivered"
-                      )}
-                    </button>
+                      <Box size={11} className="shrink-0" />
+                      <span className="truncate">{item.category || "ScanBridge"}</span>
+                    </span>
+                    <p className="mt-1 truncate text-xs text-slate-500">Brand: {item.brandName || "N/A"}</p>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
 
-          {/* Fallback Screen empty data state */}
-          {currentItems.length === 0 && !loading && (
-            <div className="py-20 text-center">
-              <div className="text-slate-400 font-medium italic text-sm">No matching log history entries found.</div>
-            </div>
-          )}
+                const action = isDelivered ? (
+                  <span className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-50 px-3 text-xs font-semibold text-emerald-700">
+                    <CheckCircle2 size={14} /> Delivered
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={updatingId === item.logId}
+                    onClick={() => handlePatch(item.customerId, item.logId)}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-500 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-brand-600 disabled:opacity-60"
+                  >
+                    {updatingId === item.logId ? <RefreshCw size={13} className="animate-spin" /> : <Truck size={14} />}
+                    Mark delivered
+                  </button>
+                );
 
-          {/* Table Footer with Pagination Controls */}
-          <div className="p-4 border-t border-slate-100 flex justify-center md:justify-end bg-slate-50/30">
-            <Pagination 
-              totalItems={filteredCustomers.length}
-              itemsPerPage={itemsPerPage}
-              currentPage={currentPage}
-              setCurrentPage={setCurrentPage}
-            />
+                return (
+                  <li key={item.logId} className="transition-colors hover:bg-slate-50/60">
+                    {/* Phone / tablet: card */}
+                    <div className="space-y-3 px-4 py-4 sm:px-5 lg:hidden">
+                      <div className="flex items-start justify-between gap-3">
+                        {nameBlock}
+                        {!isDelivered && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+                            <Clock size={11} /> Pending
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-1.5 text-xs text-slate-600">
+                        <p className="flex min-w-0 items-center gap-1.5">
+                          <Mail size={13} className="shrink-0 text-slate-400" />
+                          <span className="min-w-0 break-all">{item.email || "N/A"}</span>
+                        </p>
+                        <p className="flex items-center gap-1.5">
+                          <Phone size={13} className="shrink-0 text-slate-400" />
+                          {item.mobileNumber || "N/A"}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                        {request}
+                        {action}
+                      </div>
+                    </div>
+
+                    {/* Desktop: table-style row */}
+                    <div className={`hidden items-center gap-x-4 px-6 py-3.5 lg:grid ${ROW_GRID}`}>
+                      {nameBlock}
+                      <div className="min-w-0 space-y-1 text-xs text-slate-600">
+                        <p className="flex min-w-0 items-center gap-1.5">
+                          <Mail size={13} className="shrink-0 text-slate-400" />
+                          <span className="truncate" title={item.email}>
+                            {item.email || "N/A"}
+                          </span>
+                        </p>
+                        <p className="flex items-center gap-1.5">
+                          <Phone size={13} className="shrink-0 text-slate-400" />
+                          {item.mobileNumber || "N/A"}
+                        </p>
+                      </div>
+                      {request}
+                      <div className="flex justify-end">{action}</div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+
+        {filtered.length > itemsPerPage && (
+          <div className="border-t border-slate-100 bg-white px-4">
+            <Pagination totalItems={filtered.length} itemsPerPage={itemsPerPage} currentPage={currentPage} setCurrentPage={setCurrentPage} />
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

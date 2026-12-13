@@ -1,148 +1,182 @@
-import React from "react";
+/**
+ * Employee "My Tasks": my counts, quick views (today, next 7 days, overdue ...), list or board of
+ * the tasks assigned to me, one-click Start / Submit / Done, and the detail drawer with checklist
+ * and comments. Only needs a login on the backend.
+ *
+ * Route: /workforce/my-tasks (AppRoutes.jsx). API: MyTaskService -> /api/v1/task/my/...
+ */
+import { useCallback, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
+import { ClipboardCheck } from "lucide-react";
+import PageShell from "../../ui/PageShell";
+import { MyTaskService } from "../../../backend/ApiService";
+import { TaskBoardView } from "../shared/TaskBoardView";
+import { TaskDetailDrawer } from "../shared/TaskDetailDrawer";
+import { TaskListView } from "../shared/TaskListView";
+import { TaskStats } from "../shared/TaskStats";
+import { Pagination, TaskToolbar, ViewTabs } from "../shared/TaskToolbar";
+import { Button, EmptyState, ErrorBanner, SkeletonRows } from "../shared/ui";
+import { useDebouncedValue, useTaskList, useTaskSummary } from "../../../hooks/useTaskData";
+import { BOARD_PAGE_SIZE, PAGE_SIZE, STATUS_META, VIEWS } from "../../../constants/TaskConstants";
+import { confirmAction, toastError, toastSuccess } from "../shared/notify";
+import { employeeCanMoveTo, readPreference, writePreference } from "../../../utils/TaskWorkflow";
 
-const DEMO_TASKS = [
-  { id: 1, title: "Finalize Payroll Report", priority: "High", due: "Today", status: "TO DO", tag: "Finance", color: "#f97316" },
-  { id: 2, title: "Fix Login Bug", priority: "Medium", due: "12 May", status: "IN PROGRESS", tag: "Bug", color: "#3b82f6" },
-  { id: 3, title: "Client Presentation", priority: "High", due: "15 May", status: "TO DO", tag: "Marketing", color: "#a855f7" },
-  { id: 4, title: "Database Cleanup", priority: "Low", due: "20 May", status: "COMPLETED", tag: "DevOps", color: "#10b981" },
-];
+const LAYOUT_KEY = "tasks.my.layout";
+const BOARD_STATUS_VIEWS = ["open", "in_review", "completed"];
+const INITIAL_FILTERS = { view: "open", search: "", status: "", priority: "", tag: "", sortBy: "dueDate", order: "asc", page: 1 };
+
+const EMPTY_TEXT = {
+  open: ["You're all caught up", "No open tasks assigned to you right now."],
+  due_today: ["Nothing due today", "Check the next 7 days to plan ahead."],
+  upcoming: ["Nothing due this week", "No open tasks are due in the next 7 days."],
+  overdue: ["No overdue tasks", "Everything is on schedule."],
+  in_review: ["Nothing waiting for review", "Tasks you submit appear here until an admin reviews them."],
+  completed: ["No completed tasks yet", "Finished tasks will show up here."],
+};
+
+const QuickAction = ({ task, onMove }) => {
+  const stop = (handler) => (event) => {
+    event.stopPropagation();
+    handler();
+  };
+  const base = "rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all";
+  if (task.status === "todo") {
+    return (
+      <button type="button" onClick={stop(() => onMove(task, "in_progress"))} className={`${base} bg-slate-100 text-slate-600 hover:bg-brand-500 hover:text-white`}>
+        Start
+      </button>
+    );
+  }
+  if (task.status === "in_progress") {
+    const needsReview = task.requiresReview !== false;
+    return (
+      <button
+        type="button"
+        onClick={stop(() => onMove(task, needsReview ? "in_review" : "done"))}
+        className={`${base} ${needsReview ? "bg-brand-50 text-brand-600 hover:bg-brand-500 hover:text-white" : "bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white"}`}
+      >
+        {needsReview ? "Submit" : "Done"}
+      </button>
+    );
+  }
+  if (task.status === "in_review") return <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600">Awaiting review</span>;
+  return null;
+};
 
 export default function TaskDashboard() {
-  const statuses = ["TO DO", "IN PROGRESS", "COMPLETED"];
+  const currentEmployeeId = useSelector((state) => state.auth.user?._id);
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [layout, setLayout] = useState(() => readPreference(LAYOUT_KEY, "list"));
+  const [openTaskId, setOpenTaskId] = useState(null);
+
+  const search = useDebouncedValue(filters.search);
+  const query = useMemo(() => {
+    if (layout !== "board") return { ...filters, search, limit: PAGE_SIZE };
+    // The board already splits tasks by status, so status-like views show the whole board;
+    // date views (today, next 7 days, overdue) still narrow it.
+    const view = BOARD_STATUS_VIEWS.includes(filters.view) ? "all" : filters.view;
+    return { ...filters, search, view, page: 1, limit: BOARD_PAGE_SIZE };
+  }, [filters, search, layout]);
+  const list = useTaskList(MyTaskService.list, query);
+  const { summary, reload: reloadSummary } = useTaskSummary(MyTaskService.summary);
+
+  const refreshAll = useCallback(() => {
+    list.reload({ silent: true });
+    reloadSummary();
+  }, [list, reloadSummary]);
+
+  const changeLayout = (next) => {
+    setLayout(next);
+    writePreference(LAYOUT_KEY, next);
+  };
+
+  const move = async (task, status) => {
+    if (status === "in_review") {
+      const isConfirmed = await confirmAction({
+        title: "Submit for review?",
+        text: "An admin will approve it or send it back. Open the task to add a note for the reviewer.",
+        confirmText: "Submit",
+      });
+      if (!isConfirmed) return;
+    }
+    list.patchItem({ ...task, status });
+    try {
+      const updated = await MyTaskService.changeStatus(task.taskId, status);
+      list.patchItem(updated);
+      toastSuccess(status === "in_review" ? "Submitted for review" : `Moved to ${STATUS_META[status].label}`);
+      // A task that left the current view (e.g. submitted from "Open") disappears on refresh.
+      refreshAll();
+    } catch (error) {
+      list.patchItem(task);
+      toastError(error.message);
+    }
+  };
+
+  const [emptyTitle, emptyText] = EMPTY_TEXT[filters.view] || ["No tasks found", "Try another view or clear the search."];
+  const isFiltered = filters.search || filters.status || filters.priority;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] p-4 md:p-10 font-['Plus_Jakarta_Sans',sans-serif] text-slate-900">
-      <div className="max-w-6xl mx-auto">
-        
-        {/* Header Section */}
-        <header className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="h-2 w-2 rounded-full bg-orange-500 animate-pulse"></span>
-              <span className="text-[10px] font-black text-orange-500 uppercase tracking-[0.2em]">Live Workspace</span>
+    <PageShell
+      title="My Tasks"
+      description="Everything assigned to you, in one place."
+      icon={ClipboardCheck}
+      badge={summary ? `${summary.open} open` : undefined}
+      actions={
+        <Button variant="secondary" icon="refresh" onClick={refreshAll}>
+          Refresh
+        </Button>
+      }
+    >
+
+        <TaskStats summary={summary} mode="employee" activeView={filters.view} onSelectView={(view) => setFilters((previous) => ({ ...previous, view, page: 1 }))} />
+
+        <div className="mt-6 space-y-4">
+          <ViewTabs views={VIEWS.EMPLOYEE} value={filters.view} onChange={(view) => setFilters((previous) => ({ ...previous, view, page: 1 }))} />
+          <TaskToolbar filters={filters} onChange={setFilters} layout={layout} onLayoutChange={changeLayout} />
+
+          {list.error && <ErrorBanner error={list.error} onRetry={list.reload} />}
+
+          {list.isLoading && !list.items.length ? (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <SkeletonRows />
             </div>
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-              Task Dashboard
-              <span className="bg-slate-200/50 text-slate-500 px-2.5 py-1 rounded-lg text-xs font-black">
-                {DEMO_TASKS.length}
-              </span>
-            </h1>
-            <p className="text-slate-400 text-sm font-medium mt-1">Manage and track your team's sprint progress.</p>
-          </div>
-          
-          <div className="flex items-center gap-3">
-            <button className="bg-white border border-slate-200 text-slate-600 px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm">
-              View Analytics
-            </button>
-            <button className="bg-slate-900 text-white px-6 py-2.5 rounded-xl text-xs font-black hover:bg-orange-600 transition-all shadow-lg shadow-slate-200 active:scale-95 uppercase tracking-widest">
-              + New Task
-            </button>
-          </div>
-        </header>
-
-        {/* Status Groupings */}
-        <div className="grid grid-cols-1 gap-12">
-          {statuses.map((status) => {
-            const statusTasks = DEMO_TASKS.filter((t) => t.status === status);
-            const isDone = status === "COMPLETED";
-            const isProgress = status === "IN PROGRESS";
-            
-            const accentColor = isDone ? "#10b981" : isProgress ? "#3b82f6" : "#94a3b8";
-
-            return (
-              <div key={status} className="group">
-                {/* Status Header */}
-                <div className="flex items-center justify-between mb-5 px-2">
-                  <div className="flex items-center gap-3">
-                    <div className="h-6 w-1.5 rounded-full" style={{ backgroundColor: accentColor }}></div>
-                    <h2 className="text-xs font-black text-slate-700 uppercase tracking-[0.15em]">{status}</h2>
-                    <span className="text-[10px] font-bold bg-slate-100 text-slate-400 px-2 py-0.5 rounded-full">
-                      {statusTasks.length}
-                    </span>
-                  </div>
-                  <button className="text-[10px] font-black text-slate-300 hover:text-slate-500 uppercase tracking-widest transition-colors">
-                    Batch Edit
-                  </button>
-                </div>
-
-                {/* Task Table Card */}
-                <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden transition-all group-hover:shadow-md group-hover:border-slate-300">
-                  <table className="w-full text-left border-collapse">
-                    <thead className="bg-slate-50/50 border-b border-slate-100">
-                      <tr className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                        <th className="px-8 py-4 w-[45%]">Task Details</th>
-                        <th className="px-4 py-4">Deadline</th>
-                        <th className="px-4 py-4">Priority</th>
-                        <th className="px-8 py-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50">
-                      {statusTasks.length > 0 ? (
-                        statusTasks.map((task) => (
-                          <tr key={task.id} className="hover:bg-slate-50/50 transition-all group/row cursor-pointer">
-                            <td className="px-8 py-5">
-                              <div className="flex items-center gap-4">
-                                <div className="relative flex items-center justify-center">
-                                  <input 
-                                    type="checkbox" 
-                                    checked={isDone}
-                                    readOnly
-                                    className="peer h-5 w-5 rounded-fuxll border-2 border-slate-200 text-orange-500 focus:ring-0 cursor-pointer appearance-none checked:bg-orange-500 checked:border-orange-500 transition-all" 
-                                  />
-                                  <svg className="absolute w-3 h-3 text-white hidden peer-checked:block pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="4">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                  </svg>
-                                </div>
-                                <div className="flex flex-col">
-                                  <span className={`text-sm font-bold transition-all ${isDone ? 'text-slate-400 line-through' : 'text-slate-700 group-hover/row:text-orange-600'}`}>
-                                    {task.title}
-                                  </span>
-                                  <div className="flex items-center gap-2 mt-1">
-                                    <span 
-                                      className="text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider"
-                                      style={{ backgroundColor: `${task.color}15`, color: task.color }}
-                                    >
-                                      {task.tag}
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-4 py-5">
-                              <div className="flex flex-col">
-                                <span className={`text-xs font-bold ${task.due === 'Today' ? 'text-orange-500' : 'text-slate-500'}`}>
-                                  {task.due}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-4 py-5">
-                              <span className={`text-[10px] font-black flex items-center gap-1.5 ${task.priority === 'High' ? 'text-rose-500' : task.priority === 'Medium' ? 'text-orange-500' : 'text-slate-400'}`}>
-                                <span className="text-xs">{task.priority === 'High' ? '🚩' : '🏳️'}</span>
-                                {task.priority}
-                              </span>
-                            </td>
-                            <td className="px-8 py-5 text-right">
-                              <button className="opacity-0 group-hover/row:opacity-100 transition-all text-[10px] font-black bg-slate-100 text-slate-600 hover:bg-orange-500 hover:text-white px-4 py-2 rounded-lg uppercase tracking-widest">
-                                {isDone ? 'Reopen' : 'Resolve'}
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan="4" className="px-8 py-10 text-center">
-                            <p className="text-xs text-slate-300 font-bold italic tracking-wide">No active tasks in {status}</p>
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+          ) : !list.items.length && !list.error ? (
+            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <EmptyState
+                icon={isFiltered ? "filter" : "check"}
+                title={isFiltered ? "No tasks match your search" : emptyTitle}
+                text={isFiltered ? "Try a different search or clear the filters." : emptyText}
+                action={
+                  isFiltered ? (
+                    <Button variant="secondary" onClick={() => setFilters({ ...INITIAL_FILTERS, view: filters.view })}>
+                      Clear filters
+                    </Button>
+                  ) : null
+                }
+              />
+            </div>
+          ) : layout === "board" ? (
+            <TaskBoardView tasks={list.items} onOpen={(task) => setOpenTaskId(task.taskId)} onMove={move} canMoveTo={employeeCanMoveTo} />
+          ) : (
+            <>
+              <div className={list.isLoading ? "pointer-events-none opacity-60 transition-opacity" : "transition-opacity"}>
+                <TaskListView tasks={list.items} onOpen={(task) => setOpenTaskId(task.taskId)} renderQuickAction={(task) => <QuickAction task={task} onMove={move} />} />
               </div>
-            );
-          })}
+              <Pagination meta={list.meta} onPage={(page) => setFilters((previous) => ({ ...previous, page }))} />
+            </>
+          )}
         </div>
-      </div>
-    </div>
+
+      <TaskDetailDrawer
+        taskId={openTaskId}
+        mode="employee"
+        currentEmployeeId={currentEmployeeId}
+        onClose={() => setOpenTaskId(null)}
+        onChanged={(task) => {
+          list.patchItem(task);
+          reloadSummary();
+        }}
+      />
+    </PageShell>
   );
 }

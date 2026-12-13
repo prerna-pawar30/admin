@@ -1,89 +1,110 @@
-import React from 'react';
-import { CheckCircle, XCircle } from 'lucide-react';
+import React from "react";
+import { CheckCircle, IndianRupee, XCircle } from "lucide-react";
+import { LEAVE_STATUS_STYLE, leaveTypeLabel, sessionLabel } from "../../constants/LeaveConstants";
+import { formatDateKey, formatIstDateTime, formatIstTime } from "../../utils/IstTime";
+import { EmptyBlock, LoadingBlock } from "./StateBlock";
 
-const RequestTable = ({ data, loading, activeTab, onAction }) => {
-  if (loading) {
-    return (
-      <table className="w-full">
-        <tbody>
-          <tr>
-            <td className="py-40 text-center text-slate-300 font-black uppercase text-xs animate-pulse tracking-[0.3em]">
-              Processing Requests...
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    );
-  }
+/**
+ * Admin list of leave or punch-out correction requests with approve / reject. Approved leave can
+ * have its paid / unpaid split overridden (when onOverridePaid is given).
+ */
+const RequestTable = ({ data, loading, activeTab, onAction, onOverridePaid }) => {
+  if (loading) return <LoadingBlock text="Loading requests" />;
+  if (!data.length) return <EmptyBlock title="No requests" hint="Nothing matches this filter." />;
+  const isLeave = activeTab === "leaves";
 
   return (
-    <table className="w-full text-left border-collapse">
+    <table className="w-full min-w-[820px] border-collapse text-left">
       <thead>
-        <tr className="bg-slate-50/50 text-[10px] font-black uppercase text-slate-400 border-b border-slate-100">
-          <th className="px-10 py-6">Identity</th>
-          <th className="px-8 py-6">Detail</th>
-          <th className="px-8 py-6">Message</th>
-          <th className="px-10 py-6 text-right">Actions</th>
+        <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-bold uppercase text-slate-400">
+          <th className="px-5 py-3">Employee</th>
+          <th className="px-4 py-3">{isLeave ? "Leave" : "Correction"}</th>
+          <th className="px-4 py-3">{isLeave ? "Days / paid" : "Requested punch-out (IST)"}</th>
+          <th className="px-4 py-3">Reason</th>
+          <th className="px-5 py-3 text-right">Action</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-50">
-        {data.map((item, idx) => (
-          <tr key={idx} className="hover:bg-slate-50/30 transition-colors group">
-            <td className="px-10 py-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center font-black text-orange-600 text-xs shadow-inner uppercase">
-                  {item.employee?.firstName?.[0]}{item.employee?.lastName?.[0]}
-                </div>
-                <div>
-                  <p className="font-bold text-slate-800 text-sm">{item.employee?.firstName} {item.employee?.lastName}</p>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">{item.employee?.email}</p>
-                </div>
-              </div>
-            </td>
-            <td className="px-8 py-6">
-              <p className="text-[10px] font-black text-slate-800 uppercase">
-                {activeTab === 'leaves' ? item.leaveType : 'Punch-Out Req'}
+        {data.map((item) => (
+          <tr key={item.approvalId} className="align-top transition-colors hover:bg-slate-50/30">
+            <td className="px-5 py-4">
+              <p className="text-sm font-bold text-slate-800">
+                {item.employee?.firstName} {item.employee?.lastName}
               </p>
-              <p className="text-[10px] text-slate-400 font-bold">
-                {item.fromDate || item.date} {item.toDate && `→ ${item.toDate}`}
-              </p>
+              <p className="text-[11px] font-bold uppercase text-slate-400">{item.employee?.email}</p>
+              <p className="mt-1 text-[11px] text-slate-400">Requested {formatIstDateTime(item.createdAt)}</p>
             </td>
-            <td className="px-8 py-6 text-xs text-slate-500 italic max-w-[200px] truncate">
-              "{item.leaveReason || 'System Request'}"
+            <td className="px-4 py-4 text-xs">
+              {isLeave ? (
+                <>
+                  <p className="font-bold uppercase text-slate-800">
+                    {leaveTypeLabel(item.leaveType)}
+                    {item.leaveDuration === "HALF_DAY" && <span className="ml-1 rounded bg-orange-100 px-1 text-[11px] text-orange-700">½ {sessionLabel(item.halfDaySession)}</span>}
+                  </p>
+                  <p className="font-bold text-slate-500">
+                    {formatDateKey(item.fromDate, { day: "2-digit", month: "short" })}
+                    {item.toDate !== item.fromDate && ` → ${formatDateKey(item.toDate, { day: "2-digit", month: "short", year: "numeric" })}`}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-bold uppercase text-slate-800">Forgot punch-out</p>
+                  <p className="font-bold text-slate-500">{formatDateKey(item.date)}</p>
+                  {item.punchIn && <p className="text-slate-400">Punch-in {formatIstTime(item.punchIn)}</p>}
+                </>
+              )}
             </td>
-            <td className="px-10 py-6 text-right">
+            <td className="px-4 py-4 font-mono text-xs font-bold text-slate-700">
+              {isLeave ? (
+                <>
+                  {item.totalDays ?? "-"} day(s)
+                  {item.status === "APPROVED" && (
+                    <p className={item.unpaidDays > 0 ? "text-red-600" : "text-emerald-600"}>
+                      {item.paidDays} paid · {item.unpaidDays} unpaid{item.paidOverridden ? " (overridden)" : ""}
+                    </p>
+                  )}
+                </>
+              ) : (
+                formatIstTime(item.requestedPunchOutAt || item.requestedPunchOut)
+              )}
+            </td>
+            <td className="max-w-[240px] px-4 py-4 text-xs italic text-slate-500">
+              <span className="line-clamp-3">{item.leaveReason || item.reason || "-"}</span>
+              {item.note && <span className="mt-1 block not-italic text-slate-400">Note: {item.note}</span>}
+            </td>
+            <td className="px-5 py-4 text-right">
               {item.status === "PENDING" ? (
-                <div className="flex justify-end gap-3">
-                  <button 
-                    onClick={() => onAction(item.approvalId, "APPROVED", activeTab === 'leaves' ? 'leave' : 'punch')} 
-                    className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-500 hover:text-white transition-all shadow-sm"
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    aria-label="Approve"
+                    onClick={() => onAction(item, "APPROVED", isLeave ? "leave" : "punch")}
+                    className="rounded-lg bg-emerald-50 p-2 text-emerald-600 transition-all hover:bg-emerald-500 hover:text-white"
                   >
-                    <CheckCircle size={16}/>
+                    <CheckCircle size={16} />
                   </button>
-                  <button 
-                    onClick={() => onAction(item.approvalId, "REJECTED", activeTab === 'leaves' ? 'leave' : 'punch')} 
-                    className="w-8 h-8 flex items-center justify-center bg-rose-50 text-rose-600 rounded-xl hover:bg-rose-500 hover:text-white transition-all shadow-sm"
+                  <button
+                    type="button"
+                    aria-label="Reject"
+                    onClick={() => onAction(item, "REJECTED", isLeave ? "leave" : "punch")}
+                    className="rounded-lg bg-rose-50 p-2 text-rose-600 transition-all hover:bg-rose-500 hover:text-white"
                   >
-                    <XCircle size={16}/>
+                    <XCircle size={16} />
                   </button>
                 </div>
               ) : (
-                <span className={`text-[10px] font-black uppercase px-3 py-1 rounded-lg ${
-                  item.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'
-                }`}>
-                  {item.status}
-                </span>
+                <div className="flex flex-col items-end gap-1.5">
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ${LEAVE_STATUS_STYLE[item.status] || "text-slate-400"}`}>{item.status}</span>
+                  {isLeave && item.status === "APPROVED" && onOverridePaid && (
+                    <button type="button" onClick={() => onOverridePaid(item)} className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-[#E68736]">
+                      <IndianRupee size={11} /> Paid / unpaid
+                    </button>
+                  )}
+                </div>
               )}
             </td>
           </tr>
         ))}
-        {data.length === 0 && (
-          <tr>
-            <td colSpan="4" className="py-20 text-center text-slate-400 text-xs font-bold uppercase">
-              No pending requests found
-            </td>
-          </tr>
-        )}
       </tbody>
     </table>
   );

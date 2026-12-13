@@ -1,4 +1,6 @@
 /* eslint-disable no-unused-vars */
+import PageHeader from "../ui/PageHeader";
+import { Briefcase } from "lucide-react";
 import React, { useState } from 'react';
 import { CareerService } from '../../backend/ApiService'; 
 import Swal from 'sweetalert2'; 
@@ -6,12 +8,9 @@ import DropdownGroup from '../../components/ui/DropdownGroup';
 
 const CareerAdminContainer = () => {
   return (
-    <div className="flex-1 min-h-screen p-6 md:p-12 lg:p-16">
-      <div className="max-w-5xl mx-auto">
-        <header className="mb-10">
-          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">Hiring Portal</h1>
-          <p className="text-slate-500 mt-2 text-lg">Manage your organization's career opportunities and talent pipeline.</p>
-        </header>
+    <div>
+      <div className="max-w-5xl">
+        <PageHeader icon={Briefcase} title="Add Job Opening" description="Publish a new role on the careers page." />
         <CreateOpeningForm />
       </div>
     </div>
@@ -109,7 +108,7 @@ const CreateOpeningForm = () => {
   };
 
   return (
-    <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-visible">
+    <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-visible">
       <div className="bg-[#1E293B] p-8 text-white rounded-t-3xl">
         <h2 className="text-2xl font-bold">Create Job Opening</h2>
         <p className="text-slate-400 text-sm mt-1">Fill out all sections to list a new position.</p>
@@ -119,7 +118,7 @@ const CreateOpeningForm = () => {
 
         {/* Section: Role Identity */}
         <section className="overflow-visible relative z-40">
-          <h3 className="text-sm font-bold uppercase tracking-widest text-[#E68736] mb-6">General Information</h3>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#E68736] mb-6">General Information</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 overflow-visible">
             <Input label="Job Title" placeholder="e.g. Senior Frontend Engineer" required onChange={(v) => setFormData({ ...formData, title: v })} />
             <DropdownGroup
@@ -138,7 +137,7 @@ const CreateOpeningForm = () => {
 
         {/* Section: Logistics */}
         <section className="overflow-visible relative z-30">
-          <h3 className="text-sm font-bold uppercase tracking-widest text-[#E68736] mb-6">Work Details</h3>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#E68736] mb-6">Work Details</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 overflow-visible">
             <DropdownGroup
               label="Workplace"
@@ -167,7 +166,7 @@ const CreateOpeningForm = () => {
 
         {/* Section: Compensation */}
         <section className="bg-orange-50/50 p-8 rounded-2xl border border-orange-100 overflow-visible relative z-20">
-          <h3 className="text-sm font-bold uppercase tracking-widest text-[#E68736] mb-6">Compensation (Annual)</h3>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#E68736] mb-6">Compensation (Annual)</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 overflow-visible">
             <Input label="Min Salary" onChange={(v) => setFormData({ ...formData, salary: { ...formData.salary, min: parseInt(v) || 0 } })} />
             <Input label="Max Salary" onChange={(v) => setFormData({ ...formData, salary: { ...formData.salary, max: parseInt(v) || 0 } })} />
@@ -186,9 +185,9 @@ const CreateOpeningForm = () => {
         {/* Section: Summaries & Description */}
         <section className="space-y-8 relative z-10">
           <div>
-            <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Short Description</label>
+            <label className="text-xs font-semibold text-slate-700">Short Description</label>
             <textarea
-              className="w-full mt-2 bg-slate-50 border border-slate-200 rounded-xl p-4 focus:ring-2 focus:ring-[#E68736] outline-none min-h-[100px]"
+              className="w-full mt-2 bg-white border border-slate-200 rounded-xl p-4 focus:ring-2 focus:ring-[#E68736] outline-none min-h-[100px]"
               placeholder="A brief summary for the job card..."
               onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
               required
@@ -197,14 +196,14 @@ const CreateOpeningForm = () => {
 
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Detailed Description (Required)</label>
+              <label className="text-xs font-semibold text-slate-700">Detailed Description (Required)</label>
               <button type="button" onClick={addDescriptionField} className="text-xs font-bold text-[#E68736] hover:underline">+ Add Paragraph</button>
             </div>
             <div className="space-y-3">
               {formData.description.map((item, i) => (
                 <div key={i} className="flex gap-2 group">
                   <textarea
-                    className="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-4 focus:ring-2 focus:ring-[#E68736] outline-none min-h-[100px]"
+                    className="flex-1 bg-white border border-slate-200 rounded-xl p-4 focus:ring-2 focus:ring-[#E68736] outline-none min-h-[100px]"
                     placeholder={`Description section ${i + 1}...`}
                     value={item.text}
                     onChange={(e) => handleDescriptionChange(i, e.target.value)}
@@ -221,7 +220,7 @@ const CreateOpeningForm = () => {
 
         {/* Section: Dynamic Lists — Responsibilities, Requirements, Skills */}
         <section className="space-y-2 relative z-10">
-          <h3 className="text-sm font-bold uppercase tracking-widest text-[#E68736] mb-6">Role Breakdown</h3>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#E68736] mb-6">Role Breakdown</h3>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <DynamicList
               label="Responsibilities"
@@ -251,7 +250,7 @@ const CreateOpeningForm = () => {
         <section className="bg-emerald-50/40 p-8 rounded-2xl border border-emerald-100 relative z-10">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-widest text-emerald-700">Perks & Benefits</h3>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-emerald-700">Perks & Benefits</h3>
               <p className="text-xs text-emerald-600/70 mt-1 font-medium">Highlight what makes this role attractive — health, flexibility, growth, culture.</p>
             </div>
             <button
@@ -296,7 +295,7 @@ const CreateOpeningForm = () => {
         </section>
 
         <div className="pt-6 border-t border-slate-100 relative z-10">
-          <button type="submit" className="w-full md:w-max px-12 bg-[#E68736] hover:bg-[#cf7529] text-white py-4 rounded-xl font-bold shadow-lg shadow-orange-200 transition-all active:scale-[0.98]">
+          <button type="submit" className="w-full md:w-max px-12 bg-[#E68736] hover:bg-[#cf7529] text-white py-4 rounded-xl font-bold shadow-sm transition-all active:scale-[0.98]">
             Publish Job Opening
           </button>
         </div>
@@ -308,7 +307,7 @@ const CreateOpeningForm = () => {
 /* ─── Reusable Components ─────────────────────────────────────────────────── */
 const Input = ({ label, type = "text", placeholder, onChange, required }) => (
   <div className="flex flex-col gap-2">
-    <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">{label}</label>
+    <label className="text-xs font-semibold text-slate-700">{label}</label>
     <input
       type={type}
       placeholder={placeholder}
@@ -321,7 +320,7 @@ const Input = ({ label, type = "text", placeholder, onChange, required }) => (
 
 const DynamicList = ({ label, list, onAdd, onChange, onRemove }) => (
   <div className="flex flex-col gap-3">
-    <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">{label}</label>
+    <label className="text-xs font-semibold text-slate-700">{label}</label>
     <div className="space-y-2">
       {list.map((item, i) => (
         <div key={i} className="flex gap-2 group">

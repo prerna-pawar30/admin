@@ -44,7 +44,7 @@ export default function ToastHost() {
 
   return (
     <div
-      className="pointer-events-none fixed right-4 top-24 z-[200] flex max-w-md flex-col gap-2 md:right-8"
+      className="pointer-events-none fixed right-4 top-24 z-[1100] flex max-w-md flex-col gap-2 md:right-8"
       role="region"
       aria-live="polite"
       aria-label="Notifications"

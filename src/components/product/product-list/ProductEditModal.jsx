@@ -1,6 +1,6 @@
 /* eslint-disable no-unused-vars */
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Dialog, DialogBody, DialogButton, DialogFooter, DialogHeader } from '../../ui/Dialog';
 import { 
   Package, X, LayoutGrid, Trash2, UploadCloud, 
   Settings2, AlignLeft, Plus, Layers, Save, Info, AlertCircle, EyeOff 
@@ -19,47 +19,32 @@ const EditProductModal = ({
 }) => {
   if (!editForm) return null;
 
-  return (
-    <AnimatePresence>
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-end justify-center p-4">
-          <motion.div 
-            initial={{ scale: 0.95, opacity: 0, y: 20 }} 
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 20 }}
-            transition={{ duration: 0.2 }}
-            className="bg-slate-50 w-full max-w-3xl h-[85vh] rounded-2xl shadow-2xl relative flex flex-col overflow-hidden border border-slate-200/80"
-          >
-            
-            {/* --- HEADER --- */}
-            <div className="px-6 md:px-10 py-4 bg-white flex justify-between items-center border-b border-slate-200 shrink-0">
-              <div className="flex items-center gap-4">
-                <div className="bg-orange-500/10 text-orange-600 p-2.5 rounded-xl">
-                  <Package size={22} />
-                </div>
-                <div className="text-left">
-                  <h2 className="text-xl font-bold text-slate-800 tracking-tight truncate max-w-md md:max-w-xl">
-                    {editForm.name || "New Product"}
-                  </h2>
-                  <span className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200/60">
-                    <Settings2 size={12} className="text-slate-500"/> System Configuration
-                  </span>
-                </div>
-              </div>
-              <button 
-                onClick={() => setShowModal(false)} 
-                className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-2 rounded-xl transition-all"
-              >
-                <X size={20} />
-              </button>
-            </div>
+  const close = () => setShowModal(false);
+  const isActive = editForm.status === "active";
 
-            {/* --- MODAL BODY --- */}
-            <div className="flex-1 overflow-y-auto pt-8 px-6 md:px-10 pb-4 bg-slate-50/50 text-left">
+  return (
+    <Dialog open={showModal} onClose={close} variant="drawer" size="2xl" label="Edit product">
+      <DialogHeader
+        icon={Package}
+        title={editForm.name || "New product"}
+        subtitle={editForm.sku ? <span className="font-mono">SKU {editForm.sku}</span> : "Product details, media, variants and status"}
+        badge={
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+              isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+            }`}
+          >
+            {isActive ? "Active" : "Draft"}
+          </span>
+        }
+        onClose={close}
+      />
+
+      <DialogBody className="bg-slate-50/60 text-left">
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                 
                 {/* Main Form Fields */}
-                <div className="col-span-1 xl:col-span-8 space-y-6">
+                <div className="col-span-1 min-w-0 xl:col-span-8 space-y-6">
                   
                   {/* Basic Information */}
                   <div className="bg-white rounded-xl p-5 border border-slate-200/60 shadow-sm space-y-5">
@@ -152,7 +137,7 @@ const EditProductModal = ({
                       ))}
                       <label className="w-20 h-20 md:w-24 md:h-24 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:bg-orange-50 hover:border-orange-500 transition-all text-slate-400 hover:text-orange-500">
                         <UploadCloud size={20} />
-                        <span className="text-[10px] font-semibold mt-1">Upload</span>
+                        <span className="text-[11px] font-semibold mt-1">Upload</span>
                         <input type="file" multiple className="hidden" onChange={e => handleFileSelection(e, null, 'globalImage')} />
                       </label>
                     </div>
@@ -190,7 +175,7 @@ const EditProductModal = ({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {editForm.specifications?.map((spec, sIdx) => (
                         <div key={sIdx} className="flex gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200/60 group">
-                          <input placeholder="Key" className="bg-white px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-800 font-semibold focus:border-orange-500 outline-none w-1/3 transition-all" value={spec.key} onChange={(e) => {
+                          <input placeholder="Key" className="bg-white px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-800 focus:border-orange-500 outline-none w-1/3 transition-all" value={spec.key} onChange={(e) => {
                             const newSpecs = [...editForm.specifications]; newSpecs[sIdx].key = e.target.value; setEditForm({ ...editForm, specifications: newSpecs });
                           }} />
                           <input placeholder="Value" className="bg-white px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-600 focus:border-orange-500 outline-none flex-1 transition-all" value={spec.value} onChange={(e) => {
@@ -320,12 +305,12 @@ const EditProductModal = ({
                                 </div>
                                 {v.dynamicAttributes?.map((attr, aIdx) => (
                                   <div key={aIdx} className="bg-white p-2.5 rounded-lg border border-slate-200/60 flex flex-col gap-2">
-                                    <input className="text-xs font-bold text-orange-600 outline-none border-b border-dashed border-slate-200 pb-1 focus:border-orange-500 w-full" placeholder="KEY (e.g. SIZE)" value={attr.key} onChange={e => {
+                                    <input className="text-xs text-orange-600 outline-none border-b border-dashed border-slate-200 pb-1 focus:border-orange-500 w-full" placeholder="KEY (e.g. SIZE)" value={attr.key} onChange={e => {
                                       const nv = [...editForm.variants]; nv[idx].dynamicAttributes[aIdx].key = e.target.value; setEditForm({...editForm, variants: nv});
                                     }} />
                                     <div className="flex flex-wrap gap-1.5">
                                       {attr.values?.map((val, vIdx) => (
-                                        <input key={vIdx} className="bg-slate-50 px-2 py-1 rounded text-xs border border-slate-200 w-20 outline-none focus:border-orange-500 text-slate-700 font-medium" value={val} onChange={e => {
+                                        <input key={vIdx} className="bg-white px-2 py-1 rounded text-xs border border-slate-200 w-20 outline-none focus:border-orange-500 text-slate-700 font-medium" value={val} onChange={e => {
                                           const nv = [...editForm.variants]; nv[idx].dynamicAttributes[aIdx].values[vIdx] = e.target.value; setEditForm({...editForm, variants: nv});
                                         }} />
                                       ))}
@@ -449,10 +434,10 @@ const EditProductModal = ({
                 </div>
 
                 {/* Sidebar Summary Section - Sticky on Web */}
-                <div className="col-span-1 xl:col-span-4 xl:sticky xl:top-0">
+                <div className="col-span-1 min-w-0 xl:col-span-4 xl:sticky xl:top-0">
                   <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-md space-y-5">
                     <h3 className="text-sm font-bold text-slate-800 pb-3 border-b border-slate-100 flex justify-between items-center uppercase tracking-wider">
-                      Sync Summary <Save className="text-orange-500" size={16}/>
+                      Summary <Save className="text-orange-500" size={16}/>
                     </h3>
                     
                     <div className="space-y-4">
@@ -470,30 +455,33 @@ const EditProductModal = ({
                       </div>
                     </div>
 
-                    <div className="pt-2">
-                      <button 
-                        type="button" 
-                        disabled={loading} 
-                        onClick={(e) => { e.preventDefault(); handleUpdateProduct(); }} 
-                        className="w-full py-3 bg-slate-900 text-white rounded-xl font-bold text-xs tracking-wider uppercase hover:bg-orange-500 transition-all shadow-md disabled:opacity-50"
-                      >
-                        {loading ? "Syncing Changes..." : "Commit Changes"}
-                      </button>
-                      
-                      <p className="text-center text-[10px] text-slate-400 font-semibold mt-3 flex items-center justify-center gap-1">
-                        <AlertCircle size={12} className="text-slate-400"/> Sync actions are permanent when pushed.
-                      </p>
-                    </div>
                   </div>
                 </div>
 
               </div>
-            </div>
+      </DialogBody>
 
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+      <DialogFooter>
+        <p className="mr-auto hidden items-center gap-1.5 text-xs font-medium text-slate-400 sm:flex">
+          <AlertCircle size={13} /> Changes go live as soon as you save.
+        </p>
+        <DialogButton tone="ghost" onClick={close}>
+          Cancel
+        </DialogButton>
+        <DialogButton
+          tone="primary"
+          isLoading={loading}
+          className="flex-1 sm:flex-none"
+          onClick={(e) => {
+            e.preventDefault();
+            handleUpdateProduct();
+          }}
+        >
+          {!loading && <Save size={15} />}
+          {loading ? "Saving..." : "Save changes"}
+        </DialogButton>
+      </DialogFooter>
+    </Dialog>
   );
 };
 

@@ -1,5 +1,7 @@
 import React from "react";
-import { HiSearch, HiPencil } from "react-icons/hi";
+import { HiPencil } from "react-icons/hi";
+import { Link } from "react-router-dom";
+import PageHeader, { SearchInput } from "../../ui/PageHeader";
 import { PlusCircle, Trash2, Box, Plus } from "lucide-react";
 
 export default function ProductTableView({
@@ -21,46 +23,24 @@ export default function ProductTableView({
   };
 
   return (
-    <div className="w-full space-y-5">
+    <div className="w-full">
 
-      {/* ── Page Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Product inventory</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Manage and scale your dental surgical catalog.</p>
-        </div>
-
-        {/* Search & Actions Control Bar */}
-        <div className="flex items-center gap-3 w-full sm:w-auto self-end sm:self-auto">
-          {/* Search Input */}
-          <div className="flex items-center gap-2.5 bg-white border border-gray-200 rounded-lg px-3 py-2.5 flex-1 sm:w-64 focus-within:border-[#E68736] transition-colors">
-            <HiSearch className="text-gray-400 text-base flex-shrink-0" />
-            <input
-              value={query}
-              placeholder="Search by name or SKU…"
-              className="flex-1 text-sm bg-transparent outline-none text-gray-700 placeholder-gray-300"
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                className="text-gray-300 hover:text-gray-500 text-xs"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          {/* Create Product Button */}
-          <a
-            href="/catalog/products/add"
-            className="flex items-center justify-center gap-1.5 bg-[#E68736] hover:bg-[#cf7429] text-white px-4 py-2.5 rounded-lg text-sm font-medium shadow-sm transition-colors duration-150 whitespace-nowrap"
-          >
-            <Plus size={16} strokeWidth={2.5} />
-            <span>Create product</span>
-          </a>
-        </div>
-      </div>
+      <PageHeader
+        title="Products"
+        description="Manage your dental product catalog, pricing and availability."
+        actions={
+          <>
+            <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or SKU…" />
+            <Link
+              to="/catalog/products/add"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-600"
+            >
+              <Plus size={16} strokeWidth={2.5} />
+              Add product
+            </Link>
+          </>
+        }
+      />
 
       {/* ── Table Card ── */}
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
@@ -202,7 +182,7 @@ export default function ProductTableView({
                     </p>
                   </div>
                 </div>
-                <span className={`flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border
+                <span className={`flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border
                   ${item.status === "active"
                     ? "bg-green-50 border-green-100 text-green-600"
                     : "bg-orange-50 border-orange-100 text-[#E68736]"

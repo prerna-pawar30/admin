@@ -15,7 +15,7 @@ const VideoCard = ({ video, onEdit, onDelete }) => {
     : "/api/placeholder/400/225";
 
   return (
-    <div className="bg-white rounded-2xl overflow-hidden border border-orange-200 shadow-xl shadow-slate-200/40 group flex flex-col h-full transition-all duration-300 hover:-translate-y-1">
+    <div className="bg-white rounded-2xl overflow-hidden border border-orange-200 shadow-sm group flex flex-col h-full transition-all duration-300 hover:-translate-y-1">
       
       {/* Media Cover Frame */}
       <div className="relative aspect-video bg-slate-900 overflow-hidden flex-shrink-0">
@@ -43,7 +43,7 @@ const VideoCard = ({ video, onEdit, onDelete }) => {
 
       {/* Content Meta Space */}
       <div className="p-5 flex flex-col flex-grow justify-start bg-white space-y-1">
-        <span className="text-[10px] uppercase tracking-widest text-[#E68736] font-black block flex-shrink-0">
+        <span className="text-[11px] uppercase tracking-wider text-[#E68736] font-bold block flex-shrink-0">
           YouTube Asset
         </span>
         

@@ -43,11 +43,11 @@ export default function ProductTracking() {
         html: `
           <div class="flex flex-col gap-3 p-1 text-left font-sans">
             <div>
-              <label class="text-[10px] font-black uppercase text-slate-400 tracking-wider block mb-1">Carrier Provider</label>
+              <label class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block mb-1">Carrier Provider</label>
               <input id="swal-input1" class="swal2-input !m-0 !w-full !rounded-xl !text-sm" placeholder="e.g. BlueDart">
             </div>
             <div class="mt-2">
-              <label class="text-[10px] font-black uppercase text-slate-400 tracking-wider block mb-1">Waybill / Tracking ID</label>
+              <label class="text-[11px] font-bold uppercase text-slate-400 tracking-wider block mb-1">Waybill / Tracking ID</label>
               <input id="swal-input2" class="swal2-input !m-0 !w-full !rounded-xl !text-sm" placeholder="e.g. BD987654321">
             </div>
           </div>`,
@@ -101,22 +101,22 @@ export default function ProductTracking() {
   }, [filteredOrders, currentPage]);
 
   return (
-    <div className="min-h-screen  py-8 px-4 sm:px-6 lg:px-8 font-sans antialiased text-slate-600">
+    <div className="text-slate-600">
       <DashboardHeader 
         query={query} setQuery={setQuery} 
         statusFilter={statusFilter} setStatusFilter={setStatusFilter} 
       />
 
-      <div className="max-w-7xl mx-auto bg-white rounded-3xl border border-slate-200/80 shadow-[0_4px_30px_rgba(0,0,0,0.02)] overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <div className="overflow-x-auto min-h-[440px]">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="bg-slate-50/70 border-b border-slate-200/60">
-                <th className="px-6 lg:px-8 py-4.5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Order / Recipient</th>
-                <th className="px-6 lg:px-8 py-4.5 text-[10px] font-black text-slate-400 uppercase tracking-widest hidden sm:table-cell">Timestamp</th>
-                <th className="px-6 lg:px-8 py-4.5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Financial Summary</th>
-                <th className="px-6 lg:px-8 py-4.5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Fulfillment Track</th>
-                <th className="px-6 lg:px-8 py-4.5 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">Actions</th>
+                <th className="px-5 lg:px-5 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Order / Recipient</th>
+                <th className="px-5 lg:px-5 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider hidden sm:table-cell">Date</th>
+                <th className="px-5 lg:px-5 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Amount</th>
+                <th className="px-5 lg:px-5 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Status</th>
+                <th className="px-5 lg:px-5 py-3.5 text-center text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -125,14 +125,14 @@ export default function ProductTracking() {
                   <td colSpan="5" className="py-24 text-center">
                     <div className="flex flex-col items-center justify-center gap-3">
                       <div className="w-8 h-8 border-3 border-orange-500/20 border-t-orange-500 rounded-full animate-spin" />
-                      <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Synchronizing Control Grid...</span>
+                      <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Loading orders…</span>
                     </div>
                   </td>
                 </tr>
               ) : paginatedOrders.length === 0 ? (
                 <tr>
                   <td colSpan="5" className="py-24 text-center text-slate-400 text-sm font-medium italic">
-                    No active freight logs match criteria definitions.
+                    No orders match your filters.
                   </td>
                 </tr>
               ) : paginatedOrders.map((o) => {
@@ -142,7 +142,7 @@ export default function ProductTracking() {
                 return (
                   <tr key={o._id || o.orderId} className="group hover:bg-slate-50/50 transition-colors duration-150">
                     {/* Recipient Identity */}
-                    <td className="px-6 lg:px-8 py-5.5">
+                    <td className="px-5 lg:px-5 py-3.5.5">
                       <div className="flex flex-col max-w-[180px] sm:max-w-xs md:max-w-sm">
                         <span 
                           onClick={() => setSelectedOrderDetails(o)}
@@ -151,7 +151,7 @@ export default function ProductTracking() {
                           <span className="truncate">{o.billingAddress?.fullName}</span>
                           <Eye size={14} className="opacity-0 group-hover/title:opacity-100 text-slate-400 transition-opacity flex-shrink-0" />
                         </span>
-                        <span className="text-[10px] font-mono font-bold tracking-tight text-slate-400 mt-0.5 truncate uppercase">
+                        <span className="text-[11px] font-mono font-bold tracking-tight text-slate-400 mt-0.5 truncate uppercase">
                           Ref: #{o.orderId}
                         </span>
                         <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 mt-2 truncate">
@@ -162,35 +162,35 @@ export default function ProductTracking() {
                     </td>
 
                     {/* Order Timestamp */}
-                    <td className="px-6 lg:px-8 py-5.5 hidden sm:table-cell">
+                    <td className="px-5 lg:px-5 py-3.5.5 hidden sm:table-cell">
                       <div className="flex flex-col text-xs text-slate-600 font-medium">
                         <span className="inline-flex items-center gap-1.5"><Calendar size={13} className="text-slate-300" /> {o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : "N/A"}</span>
-                        <span className="text-[10px] text-slate-400 mt-0.5 ml-4.5">{o.createdAt ? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ""}</span>
+                        <span className="text-[11px] text-slate-400 mt-0.5 ml-4.5">{o.createdAt ? new Date(o.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ""}</span>
                       </div>
                     </td>
 
                     {/* Financial Layout */}
-                    <td className="px-6 lg:px-8 py-5.5">
+                    <td className="px-5 lg:px-5 py-3.5.5">
                       <div className="flex flex-col">
                         <span className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
                           ₹{o.grandTotal?.toLocaleString('en-IN') || "0"}
                         </span>
-                        <span className="text-[9px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 border border-emerald-100/70 px-1.5 py-0.5 rounded w-max mt-1.5">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 border border-emerald-100/70 px-1.5 py-0.5 rounded w-max mt-1.5">
                           {o.paymentStatus || "PAID"}
                         </span>
                       </div>
                     </td>
 
                     {/* Operational Track Status */}
-                    <td className="px-6 lg:px-8 py-5.5">
-                      <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-bold text-[10px] uppercase tracking-wider shadow-sm ${cfg.color}`}>
+                    <td className="px-5 lg:px-5 py-3.5.5">
+                      <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-bold text-[11px] uppercase tracking-wider shadow-sm ${cfg.color}`}>
                         <span className="text-xs flex-shrink-0">{cfg.icon}</span> 
                         <span className="truncate max-w-[100px] sm:max-w-none">{o.orderStatus}</span>
                       </div>
                     </td>
 
                     {/* Actions Anchor System */}
-                    <td className="px-6 lg:px-8 py-5.5 text-center relative">
+                    <td className="px-5 lg:px-5 py-3.5.5 text-center relative">
                       <button 
                         onClick={() => setOpenFor(openFor === o._id ? null : o._id)} 
                         className={`p-2 rounded-xl transition-all ${openFor === o._id ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-50 text-slate-400 hover:bg-slate-100 hover:text-slate-700'}`}
@@ -202,7 +202,7 @@ export default function ProductTracking() {
                         <>
                           <div className="fixed inset-0 z-30" onClick={() => setOpenFor(null)} />
                           <div className="absolute right-6 mt-2 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.15)] rounded-2xl p-1.5 z-40 w-52 border border-slate-100 text-left animate-in fade-in slide-in-from-top-2 duration-150">
-                            <p className="text-[9px] font-black text-slate-400 px-3 py-1.5 uppercase tracking-widest border-b border-slate-50 mb-1">Logistics Action</p>
+                            <p className="text-[11px] font-bold text-slate-400 px-3 py-1.5 uppercase tracking-wider border-b border-slate-50 mb-1">Logistics Action</p>
                             {nextOptions.length > 0 ? nextOptions.map((s) => (
                               <button 
                                 key={s} 
@@ -213,7 +213,7 @@ export default function ProductTracking() {
                                 <span className="truncate">{s}</span>
                               </button>
                             )) : (
-                              <p className="text-[10px] text-slate-400 px-3 py-2 italic">Pipeline complete</p>
+                              <p className="text-[11px] text-slate-400 px-3 py-2 italic">Pipeline complete</p>
                             )}
                           </div>
                         </>
@@ -228,11 +228,11 @@ export default function ProductTracking() {
 
         {/* Tail Dashboard Pagination Controls */}
         <div className="px-6 lg:px-8 py-4 bg-slate-50/50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest order-2 sm:order-1">
+          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider order-2 sm:order-1">
             Total Aggregate Ledger: {filteredOrders.length} records
           </div>
           <div className="flex items-center gap-4 order-1 sm:order-2 w-full sm:w-auto justify-between sm:justify-end">
-            <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
               Page {currentPage} of {totalPages || 1}
             </span>
             <div className="flex gap-1.5">

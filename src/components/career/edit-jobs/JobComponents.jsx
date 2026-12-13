@@ -2,12 +2,12 @@ import React from 'react';
 
 export const Field = ({ label, value, onChange, type = "text" }) => (
   <div className="space-y-1.5 w-full">
-    <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block ml-0.5">
+    <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block ml-0.5">
       {label}
     </label>
     <input 
       type={type} 
-      className="w-full border border-slate-200/80 rounded-xl px-3 py-2 bg-white text-sm font-semibold text-slate-800 focus:border-[#E68736] focus:ring-1 focus:ring-[#E68736]/10 outline-none transition-all duration-150" 
+      className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-white text-sm text-slate-800 focus:border-brand-400 focus:ring-1 focus:ring-[#E68736]/10 outline-none transition-all duration-150" 
       value={value || ''} 
       onChange={(e) => onChange(e.target.value)} 
     />
@@ -16,12 +16,12 @@ export const Field = ({ label, value, onChange, type = "text" }) => (
 
 export const SelectField = ({ label, value, options, onChange }) => (
   <div className="space-y-1.5 w-full">
-    <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block ml-0.5">
+    <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block ml-0.5">
       {label}
     </label>
     <div className="relative">
       <select 
-        className="w-full border border-slate-200/80 rounded-xl px-3 py-2 bg-white text-sm font-bold text-slate-700 uppercase focus:border-[#E68736] outline-none transition-all duration-150 appearance-none cursor-pointer pr-8" 
+        className="w-full border border-slate-200 rounded-xl px-3 py-2 bg-white text-sm text-slate-700 uppercase focus:border-brand-400 outline-none transition-all duration-150 appearance-none cursor-pointer pr-8" 
         value={value} 
         onChange={(e) => onChange(e.target.value)}
       >

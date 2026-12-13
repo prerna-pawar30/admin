@@ -1,150 +1,146 @@
 import React, { useState } from "react";
 import Swal from "sweetalert2";
-import { ChevronDown, Key, Plus } from "lucide-react";
+import { KeyRound, Plus } from "lucide-react";
 import { PermissionService } from "../../../backend/ApiService";
+
+/**
+ * Builds a permission name as `page.section.action` (e.g. `product.inventory.update`) and adds
+ * it to the registry. The backend accepts 2–50 characters.
+ */
+
+const ACTIONS = [
+  "create",
+  "read",
+  "update",
+  "delete",
+  "remove",
+  "cancel",
+  "generate",
+  "download",
+  "process",
+  "status",
+  "assign",
+  "display",
+  "export",
+  "access",
+  "revoke",
+];
+
+const MAX_LENGTH = 50;
+
+const slug = (text) =>
+  text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s._-]/g, "")
+    .replace(/[\s_-]+/g, ".")
+    .replace(/\.+/g, ".")
+    .replace(/^\.|\.$/g, "");
+
+const inputCls =
+  "h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 shadow-sm outline-none transition-all placeholder:text-slate-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10";
 
 export default function PermissionCreator({ onRefresh }) {
   const [pageName, setPageName] = useState("");
   const [section, setSection] = useState("");
   const [action, setAction] = useState("create");
+  const [isSaving, setIsSaving] = useState(false);
 
-  const actions = [
-    { value: "create", label: "CREATE" },
-    { value: "read", label: "READ / VIEW" },
-    { value: "update", label: "UPDATE" },
-    { value: "delete", label: "DELETE" },
-    { value: "remove", label: "REMOVE" },
-    { value: "cancel", label: "CANCEL" },
-    { value: "generate", label: "GENERATE" },
-    { value: "download", label: "DOWNLOAD" },
-    { value: "process", label: "PROCESS" },
-    { value: "status", label: "STATUS" },
-    { value: "assign", label: "ASSIGN" },
-    { value: "display", label: "DISPLAY" },
-    { value: "export", label: "EXPORT" },
-    { value: "access", label: "ACCESS" },
-    { value: "revoke", label: "REVOKE" },
-  ];
+  const page = slug(pageName);
+  const sec = slug(section);
+  const finalPermission = page && sec ? `${page}.${sec}.${action}` : "";
+  const isTooLong = finalPermission.length > MAX_LENGTH;
 
-  const generateString = () => {
-    if (!pageName.trim() || !section.trim()) return "waiting_for_input...";
-    const cleanPage = pageName.toLowerCase().trim().replace(/[\s_-]+/g, ".");
-    const cleanSection = section.toLowerCase().trim().replace(/[\s_-]+/g, ".");
-    return `${cleanPage}.${cleanSection}.${action}`;
-  };
-
-  const handleCreate = async () => {
-    if (!pageName.trim() || !section.trim()) {
-      return Swal.fire("Required", "Please enter page name and section", "warning");
+  const handleCreate = async (event) => {
+    event.preventDefault();
+    if (!finalPermission) {
+      Swal.fire("Missing details", "Enter a page name and a section.", "warning");
+      return;
+    }
+    if (isTooLong) {
+      Swal.fire("Name too long", `Permission names can be at most ${MAX_LENGTH} characters.`, "warning");
+      return;
     }
 
-    const finalPermission = generateString();
-
+    setIsSaving(true);
     try {
       await PermissionService.createPermission(finalPermission);
-      Swal.fire({
-        icon: "success",
-        title: "Permission Created",
-        text: `${finalPermission} added to registry`,
-        timer: 2000,
-        showConfirmButton: false
-      });
+      Swal.fire({ icon: "success", title: "Permission created", text: finalPermission, timer: 1800, showConfirmButton: false });
       setPageName("");
       setSection("");
-      if (onRefresh) onRefresh();
+      onRefresh?.();
     } catch (err) {
-      Swal.fire("Error", err.response?.data?.message || "Creation failed", "error");
+      Swal.fire("Could not create", err.response?.data?.message || "Creation failed", "error");
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const inputCls = "w-full px-4 sm:px-5 py-3 sm:py-3.5 rounded-xl border-2 border-orange-100 bg-slate-50 outline-none text-sm font-bold text-slate-700 focus:bg-white focus:border-orange-300 focus:ring-2 focus:ring-orange-100 transition-all placeholder:text-slate-400 placeholder:font-normal";
-
   return (
-    <div className="bg-white rounded-2xl sm:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-orange-100 overflow-hidden">
-
-      {/* Header */}
-      <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-orange-100 flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0">
-          <Key size={15} className="text-orange-600" />
+    <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+      <header className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+          <KeyRound size={17} />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold text-slate-800">Create permission</h2>
+          <p className="text-xs text-slate-500">Format: page.section.action</p>
         </div>
-        <div>
-          <h2 className="text-sm font-black text-slate-800 tracking-tight">Registry Builder</h2>
-          <p className="text-[10px] font-black text-orange-500 uppercase tracking-[0.2em] mt-0.5 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse" />
-            Create Permission Labels
-          </p>
-        </div>
-      </div>
+      </header>
 
-      <div className="p-5 sm:p-6 space-y-4 sm:space-y-5">
-
-        {/* Page Name */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-            Page Name
-          </label>
-          <input
-            type="text"
-            placeholder="e.g. product"
-            className={inputCls}
-            value={pageName}
-            onChange={(e) => setPageName(e.target.value)}
-          />
-        </div>
-
-        {/* Section */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-            Section / Module
-          </label>
-          <input
-            type="text"
-            placeholder="e.g. listing or inventory"
-            className={inputCls}
-            value={section}
-            onChange={(e) => setSection(e.target.value)}
-          />
-        </div>
-
-        {/* Action Dropdown */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-            Select Action
-          </label>
-          <div className="relative">
-            <select
-              className={inputCls + " appearance-none pr-10 cursor-pointer"}
-              value={action}
-              onChange={(e) => setAction(e.target.value)}
-            >
-              {actions.map((act) => (
-                <option key={act.value} value={act.value}>{act.label}</option>
-              ))}
-            </select>
-            <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+      <form onSubmit={handleCreate} className="space-y-4 p-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="min-w-0">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-600">Page</label>
+            <input type="text" placeholder="e.g. product" className={inputCls} value={pageName} onChange={(e) => setPageName(e.target.value)} />
+          </div>
+          <div className="min-w-0">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-600">Section</label>
+            <input type="text" placeholder="e.g. inventory" className={inputCls} value={section} onChange={(e) => setSection(e.target.value)} />
           </div>
         </div>
 
-        {/* Preview */}
-        <div className="bg-slate-900 rounded-xl px-4 sm:px-5 py-4 relative min-h-[64px] flex flex-col justify-center">
-          <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-1.5">
-            Dot-Notation Preview
-          </p>
-          <code className="text-orange-400 font-mono text-xs sm:text-sm font-bold break-all leading-relaxed">
-            {generateString()}
+        <div>
+          <label className="mb-1.5 block text-xs font-semibold text-slate-600">Action</label>
+          <div className="flex flex-wrap gap-1.5">
+            {ACTIONS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setAction(item)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition-colors ${
+                  action === item ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-slate-900 px-4 py-3">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Preview</span>
+            {finalPermission && (
+              <span className={`text-[11px] font-semibold ${isTooLong ? "text-rose-400" : "text-slate-500"}`}>
+                {finalPermission.length}/{MAX_LENGTH}
+              </span>
+            )}
+          </div>
+          <code className={`block break-all font-mono text-sm font-semibold ${finalPermission ? "text-brand-400" : "text-slate-500"}`}>
+            {finalPermission || "page.section.action"}
           </code>
         </div>
 
-        {/* Submit */}
         <button
-          onClick={handleCreate}
-          className="w-full bg-[#E68736] hover:bg-[#d5762a] text-white font-black py-3.5 sm:py-4 rounded-xl transition-all shadow-lg shadow-orange-100 uppercase text-xs tracking-[0.2em] active:scale-95 flex items-center justify-center gap-2"
+          type="submit"
+          disabled={isSaving || !finalPermission || isTooLong}
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Plus size={14} />
-          Add to Registry
+          {isSaving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Plus size={16} />}
+          Add permission
         </button>
-
-      </div>
-    </div>
+      </form>
+    </section>
   );
 }

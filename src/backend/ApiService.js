@@ -69,61 +69,117 @@ export const EmployeeService = {
   }
 };
 
+/**
+ * Attendance for the logged-in employee. Punch-in / punch-out send NO time: the server clock is used.
+ */
 export const AttendanceService = {
-  getMyAttendance: async () => (await apiClient.get(API_ROUTES.ATTENDANCE.MY_ATTENDANCE)).data,
+  getToday: async () => (await apiClient.get(API_ROUTES.ATTENDANCE.TODAY)).data,
+  getMyAttendance: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.MY_ATTENDANCE, { params })).data,
+  getMyCalendar: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.MY_CALENDAR, { params })).data,
   punchIn: async () => (await apiClient.post(API_ROUTES.ATTENDANCE.PUNCH_IN)).data,
   punchOut: async () => (await apiClient.post(API_ROUTES.ATTENDANCE.PUNCH_OUT)).data,
- getDashboardStats: async (params) => {
-    return (await apiClient.get(API_ROUTES.ATTENDANCE.MY_DASHBOARD, { params })).data;
-  },
-// From your provided code:
-    submitPunchOutRequest: async (data) => 
-    (await apiClient.post(API_ROUTES.ATTENDANCE.PUNCH_OUT_REQUEST, data)).data,
-
-  submitLeaveRequest: async (leaveData) => 
-    (await apiClient.post(API_ROUTES.ATTENDANCE.LEAVE_REQUEST, leaveData)).data,
-
-  getLeaveStatus: async (id) => 
-    (await apiClient.get(API_ROUTES.ATTENDANCE.GET_LEAVE_DETAILS(id))).data,
-
-  getHolidays: async () => (await apiClient.get(API_ROUTES.ATTENDANCE.HOLIDAYS)).data,
+  getDashboardStats: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.MY_DASHBOARD, { params })).data,
+  // { date: "YYYY-MM-DD", time: "HH:mm" (IST), reason }
+  submitPunchOutRequest: async (data) => (await apiClient.post(API_ROUTES.ATTENDANCE.PUNCH_OUT_REQUEST, data)).data,
+  getMyPunchOutRequests: async () => (await apiClient.get(API_ROUTES.ATTENDANCE.MY_PUNCH_OUT_REQUESTS)).data,
+  // { leaveType, leaveDuration, halfDaySession?, fromDate, toDate, leaveReason } - never totalDays
+  submitLeaveRequest: async (leaveData) => (await apiClient.post(API_ROUTES.ATTENDANCE.LEAVE_REQUEST, leaveData)).data,
+  getMyLeaveRequests: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.MY_LEAVE_REQUESTS, { params })).data,
+  cancelLeaveRequest: async (id) => (await apiClient.post(API_ROUTES.ATTENDANCE.CANCEL_LEAVE(id))).data,
+  getLeaveBalance: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.LEAVE_BALANCE, { params })).data,
+  getLeaveStatus: async (id) => (await apiClient.get(API_ROUTES.ATTENDANCE.GET_LEAVE_DETAILS(id))).data,
+  getHolidays: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.HOLIDAYS, { params })).data,
 };
 
 export const AdminAttendanceService = {
-  // Fetching Lists
-  getAllEmployeeAttendances: async () => 
-    (await apiClient.get(API_ROUTES.ATTENDANCE.ADMIN.GET_ALL_ATTENDANCES)).data,
+  // Lists (paginated: { data, meta })
+  getAllEmployeeAttendances: async (params) =>
+    (await apiClient.get(API_ROUTES.ATTENDANCE.ADMIN.GET_ALL_ATTENDANCES, { params })).data,
+  getPendingLeaves: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.ADMIN.LEAVE_REQUESTS, { params })).data,
+  getPendingPunchouts: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.ADMIN.PUNCHOUT_REQUESTS, { params })).data,
+  filterApprovals: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.ADMIN.FILTER_APPROVALS, { params })).data,
 
-  getPendingLeaves: async () => 
-    (await apiClient.get(API_ROUTES.ATTENDANCE.ADMIN.LEAVE_REQUESTS)).data,
-
-  getPendingPunchouts: async () => 
-    (await apiClient.get(API_ROUTES.ATTENDANCE.ADMIN.PUNCHOUT_REQUESTS)).data,
-
-  filterApprovals: async (filters) => 
-    (await apiClient.post(API_ROUTES.ATTENDANCE.ADMIN.FILTER_APPROVALS, filters)).data,
-
-  // Decision Logic (Approve/Reject)
-  processPunchout: async (id, action) => {
-    // action: "APPROVED" or "REJECTED"
-    const url = API_ROUTES.ATTENDANCE.ADMIN.PUNCHOUT_ACTION(id);
-    const response = await apiClient.post(url, { action });
-    return response.data;
+  // Decisions: { action: "APPROVED" | "REJECTED", note?, rejectionReason? }
+  processPunchout: async (id, decision) => {
+    const body = typeof decision === "string" ? { action: decision } : decision;
+    return (await apiClient.post(API_ROUTES.ATTENDANCE.ADMIN.PUNCHOUT_ACTION(id), body)).data;
   },
-
-  processLeave: async (id, action) => {
-    // action: "APPROVED" or "REJECTED"
-    const url = API_ROUTES.ATTENDANCE.ADMIN.LEAVE_ACTION(id);
-    const response = await apiClient.post(url, { action });
-    return response.data;
+  processLeave: async (id, decision) => {
+    const body = typeof decision === "string" ? { action: decision } : decision;
+    return (await apiClient.post(API_ROUTES.ATTENDANCE.ADMIN.LEAVE_ACTION(id), body)).data;
   },
+  overrideLeavePaid: async (id, body) => (await apiClient.patch(API_ROUTES.ATTENDANCE.ADMIN.LEAVE_PAID_OVERRIDE(id), body)).data,
+  getTeamLeaves: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.ADMIN.TEAM_LEAVES, { params })).data,
 
-  // Holiday Management
-  addHoliday: async (holidayData) => {
-    // holidayData: { date: "2026-01-18", title: "Holi" }
-    const response = await apiClient.post(API_ROUTES.ATTENDANCE.ADMIN.MANAGE_HOLIDAY, holidayData);
-    return response.data;
-  }
+  // Holiday Management: { date: "2026-11-08", title: "Diwali", type: "PUBLIC" | "COMPANY" }
+  addHoliday: async (holidayData) => (await apiClient.post(API_ROUTES.ATTENDANCE.ADMIN.MANAGE_HOLIDAY, holidayData)).data,
+  listHolidays: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.ADMIN.HOLIDAYS, { params })).data,
+  updateHoliday: async (id, holidayData) => (await apiClient.put(API_ROUTES.ATTENDANCE.ADMIN.HOLIDAY_BY_ID(id), holidayData)).data,
+  deleteHoliday: async (id) => (await apiClient.delete(API_ROUTES.ATTENDANCE.ADMIN.HOLIDAY_BY_ID(id))).data,
+};
+
+/** Payroll. Every amount is calculated by the server; the UI only displays it. */
+export const PayrollService = {
+  list: async (params) => (await apiClient.get(API_ROUTES.PAYROLL.LIST, { params })).data,
+  months: async (year) => (await apiClient.get(API_ROUTES.PAYROLL.MONTHS, { params: { year } })).data,
+  employeeDetail: async (employeeId, params) => (await apiClient.get(API_ROUTES.PAYROLL.EMPLOYEE(employeeId), { params })).data,
+  mySalary: async (params) => (await apiClient.get(API_ROUTES.PAYROLL.MY_SALARY, { params })).data,
+  finalize: async (body) => (await apiClient.post(API_ROUTES.PAYROLL.FINALIZE, body)).data,
+  reopen: async (body) => (await apiClient.post(API_ROUTES.PAYROLL.REOPEN, body)).data,
+  getSettings: async () => (await apiClient.get(API_ROUTES.PAYROLL.SETTINGS)).data,
+  updateSettings: async (body) => (await apiClient.put(API_ROUTES.PAYROLL.SETTINGS, body)).data,
+  getSalaryProfile: async (employeeId) => (await apiClient.get(API_ROUTES.PAYROLL.SALARY_PROFILE(employeeId))).data,
+  addSalaryRevision: async (employeeId, body) => (await apiClient.put(API_ROUTES.PAYROLL.SALARY_PROFILE(employeeId), body)).data,
+  setExtraApproval: async (attendanceId, approved) =>
+    (await apiClient.patch(API_ROUTES.PAYROLL.EXTRA_APPROVAL(attendanceId), { approved })).data,
+  // Salary payments. { employeeId, month, year, amount? (default = full balance), mode, reference, note, paidOn }
+  listPayments: async (params) => (await apiClient.get(API_ROUTES.PAYROLL.PAYMENTS, { params })).data,
+  recordPayment: async (body) => (await apiClient.post(API_ROUTES.PAYROLL.PAYMENTS, body)).data,
+  // { month, year, employeeIds? (default = everybody with a balance), mode, reference, paidOn }
+  recordBulkPayments: async (body) => (await apiClient.post(API_ROUTES.PAYROLL.PAYMENTS_BULK, body)).data,
+  voidPayment: async (paymentId, reason) => (await apiClient.delete(API_ROUTES.PAYROLL.PAYMENT(paymentId), { data: { reason } })).data,
+};
+
+/** Employee information and documents. */
+export const EmployeeProfileService = {
+  getMine: async () => (await apiClient.get(API_ROUTES.EMPLOYEE_PROFILE.ME)).data,
+  updateMine: async (body) => (await apiClient.put(API_ROUTES.EMPLOYEE_PROFILE.ME, body)).data,
+  get: async (employeeId, { reveal = false } = {}) =>
+    (await apiClient.get(API_ROUTES.EMPLOYEE_PROFILE.BY_ID(employeeId), { params: reveal ? { reveal: true } : {} })).data,
+  update: async (employeeId, body) => (await apiClient.put(API_ROUTES.EMPLOYEE_PROFILE.BY_ID(employeeId), body)).data,
+  listDocuments: async (employeeId, params) =>
+    (await apiClient.get(employeeId ? API_ROUTES.EMPLOYEE_PROFILE.DOCUMENTS(employeeId) : API_ROUTES.EMPLOYEE_PROFILE.MY_DOCUMENTS, { params })).data,
+  // employeeId null = upload my own document. { file, documentType, title?, expiryDate? }
+  uploadDocument: async (employeeId, { file, documentType, title, expiryDate }) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("documentType", documentType);
+    if (title) form.append("title", title);
+    if (expiryDate) form.append("expiryDate", expiryDate);
+    const url = employeeId ? API_ROUTES.EMPLOYEE_PROFILE.DOCUMENTS(employeeId) : API_ROUTES.EMPLOYEE_PROFILE.MY_DOCUMENTS;
+    return (await apiClient.post(url, form, { headers: { "Content-Type": "multipart/form-data" } })).data;
+  },
+  // -> { url (valid 5 minutes), fileName }
+  getDocumentDownload: async (documentId) => (await apiClient.get(API_ROUTES.EMPLOYEE_PROFILE.DOCUMENT_DOWNLOAD(documentId))).data,
+  verifyDocument: async (documentId, body) => (await apiClient.patch(API_ROUTES.EMPLOYEE_PROFILE.DOCUMENT_VERIFY(documentId), body)).data,
+  deleteDocument: async (documentId) => (await apiClient.delete(API_ROUTES.EMPLOYEE_PROFILE.DOCUMENT_DELETE(documentId))).data,
+};
+
+/** Company documents (HR policy, agreements, NDA): read, fill "My information", sign, manage templates. */
+export const CompanyDocumentService = {
+  // -> { documents, info, saved, updatedAt, infoComplete, fields, canManage }
+  listMine: async () => (await apiClient.get(API_ROUTES.COMPANY_DOCUMENTS.MY_LIST)).data,
+  getMyInfo: async () => (await apiClient.get(API_ROUTES.COMPANY_DOCUMENTS.MY_INFO)).data,
+  saveMyInfo: async (body) => (await apiClient.put(API_ROUTES.COMPANY_DOCUMENTS.MY_INFO, body)).data,
+  // -> { title, content, signature, signedCopy, infoComplete, missingFields, expectedName }
+  getMine: async (templateId) => (await apiClient.get(API_ROUTES.COMPANY_DOCUMENTS.MY_DOCUMENT(templateId))).data,
+  sign: async (templateId, signedName) => (await apiClient.post(API_ROUTES.COMPANY_DOCUMENTS.SIGN(templateId), { signedName })).data,
+  // admin (company.document.manage)
+  listTemplates: async () => (await apiClient.get(API_ROUTES.COMPANY_DOCUMENTS.TEMPLATES)).data,
+  createTemplate: async (body) => (await apiClient.post(API_ROUTES.COMPANY_DOCUMENTS.TEMPLATES, body)).data,
+  updateTemplate: async (templateId, body) => (await apiClient.put(API_ROUTES.COMPANY_DOCUMENTS.TEMPLATE(templateId), body)).data,
+  deleteTemplate: async (templateId) => (await apiClient.delete(API_ROUTES.COMPANY_DOCUMENTS.TEMPLATE(templateId))).data,
+  preview: async (body) => (await apiClient.post(API_ROUTES.COMPANY_DOCUMENTS.PREVIEW, { body })).data,
 };
 
 export const PermissionService = {
@@ -198,6 +254,10 @@ getPermissionDashboardData: async (page = 1, limit = 6) => {
   }
 };
 
+// Permission key for the sales dashboard (/order/dashboard).
+// Must match a permission name in the Permission page AND be assigned to the admin's role.
+export const ORDER_DASHBOARD_PERMISSION = "sales.order.read";
+
 export const AnalyticsService = {
   // 1. Library Analytics (Customer Usage)
 getLibraryStats: async (category, timeframe) => {
@@ -255,15 +315,38 @@ getIpStats: async (params) => {
 },
 
   // 3. Order & Regional Analysis
+  // GET has no body, so the permission goes in the query string AND a header
+  // (same header style BannerService already uses) — the backend's
+  // checkPermission middleware finds it in either place.
   getOrderInsights: async (country, state = "") => {
-    let url = `${API_ROUTES.ANALYTICS.ORDER_INSIGHTS}?country=${country}`;
-    if (state) url += `&state=${state}`;
-
-    const { data } = await apiClient.get(url);
+    const { data } = await apiClient.get(API_ROUTES.ANALYTICS.ORDER_INSIGHTS, {
+      params: {
+        country,
+        ...(state ? { state } : {}),
+        permission: ORDER_DASHBOARD_PERMISSION,
+      },
+      headers: { permission: ORDER_DASHBOARD_PERMISSION },
+    });
     return {
-    reportData: data?.data?.analytics || [], 
-    level: data?.data?.level || "state"
-  };
+      reportData: data?.data?.analytics || [],
+      level: data?.data?.level || "state",
+    };
+  },
+
+  // 3b. Overall totals for the Shop overview cards (no country filter → grouped by country)
+  getOrderSummary: async () => {
+    const { data } = await apiClient.get(API_ROUTES.ANALYTICS.ORDER_INSIGHTS, {
+      params: { permission: ORDER_DASHBOARD_PERMISSION },
+      headers: { permission: ORDER_DASHBOARD_PERMISSION },
+    });
+    const analytics = data?.data?.analytics || [];
+    return analytics.reduce(
+      (acc, item) => ({
+        totalRevenue: acc.totalRevenue + Number(item.totalRevenue || 0),
+        totalOrders: acc.totalOrders + Number(item.totalOrders || 0),
+      }),
+      { totalRevenue: 0, totalOrders: 0 }
+    );
   },
 
   // 4. Product Performance
@@ -1100,17 +1183,23 @@ getCustomers: async () => {
   },
  
 
-getInvoicesByMonthYear: async (month, year, limit = 500) => {
-  try {
+// month = null -> whole year. The server returns at most 100 per page, so every page is fetched.
+getInvoicesByMonthYear: async (month, year) => {
+  const limit = 100;
+  const all = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
     const res = await apiClient.get(API_ROUTES.INVOICE.GET_BY_MONTH_YEAR, {
-      params: { month, year, limit },
+      params: { ...(month ? { month } : {}), year, limit, page },
     });
     const data = res.data?.data;
-    return data?.invoices || data || [];
-  } catch (error) {
-    console.error("InvoiceService Fetch Month/Year Error:", error);
-    return [];
-  }
+    const items = data?.invoices || (Array.isArray(data) ? data : []);
+    all.push(...items);
+    totalPages = Number(data?.pagination?.totalPages) || 1;
+    page += 1;
+  } while (page <= totalPages && page <= 200);
+  return all;
 },
 
  // In ApiService.js / InvoiceService
@@ -1404,4 +1493,74 @@ deleteAllNotifications: async () => {
     throw error;
   }
 },
+};
+
+
+/* ============================ TASKS ============================
+ * Both services resolve with the response `data` (lists: { items, meta }) and reject with an
+ * Error carrying { message, code, fields } built from the standard error body, so forms can show
+ * the server's message under the right field.
+ */
+const toTaskError = (error) => {
+  const body = error?.response?.data;
+  const details = body?.error?.details || [];
+  const message =
+    body?.error?.code === "VALIDATION_ERROR" && details[0]?.message
+      ? details[0].message.replace(/"/g, "")
+      : body?.message || (error?.message === "Network Error" ? "Cannot reach the server" : "Something went wrong");
+  const taskError = new Error(message);
+  taskError.code = body?.error?.code;
+  taskError.status = error?.response?.status;
+  taskError.fields = Object.fromEntries(details.map((detail) => [detail.field, detail.message]));
+  return taskError;
+};
+
+const taskRequest = async (request, { withMeta = false } = {}) => {
+  try {
+    const { data: body } = await request;
+    return withMeta ? { items: body.data, meta: body.meta } : body.data;
+  } catch (error) {
+    throw toTaskError(error);
+  }
+};
+
+/** Filter state -> query params: arrays become "a,b", empty values and "all" are dropped. */
+const taskParams = (filters = {}) =>
+  Object.fromEntries(
+    Object.entries(filters)
+      .map(([key, value]) => [key, Array.isArray(value) ? value.join(",") : value])
+      .filter(([, value]) => value !== undefined && value !== null && value !== "" && value !== "all")
+  );
+
+const ADMIN_TASK = API_ROUTES.TASK.ADMIN;
+const MY_TASK = API_ROUTES.TASK.MY;
+
+export const AdminTaskService = {
+  list: (filters) => taskRequest(apiClient.get(ADMIN_TASK.LIST, { params: taskParams(filters) }), { withMeta: true }),
+  summary: () => taskRequest(apiClient.get(ADMIN_TASK.SUMMARY)),
+  get: (taskId) => taskRequest(apiClient.get(ADMIN_TASK.BY_ID(taskId))),
+  create: (payload) => taskRequest(apiClient.post(ADMIN_TASK.CREATE, payload)),
+  update: (taskId, payload) => taskRequest(apiClient.put(ADMIN_TASK.BY_ID(taskId), payload)),
+  changeStatus: (taskId, status) => taskRequest(apiClient.patch(ADMIN_TASK.STATUS(taskId), { status })),
+  review: (taskId, decision, note) => taskRequest(apiClient.post(ADMIN_TASK.REVIEW(taskId), { decision, note })),
+  remove: (taskId) => taskRequest(apiClient.delete(ADMIN_TASK.BY_ID(taskId))),
+  // Send the "new task" e-mail again (employeeId empty = every assignee).
+  resendEmail: (taskId, employeeId) => taskRequest(apiClient.post(ADMIN_TASK.NOTIFY(taskId), { employeeId: employeeId || null })),
+  bulk: (taskIds, action, value) => taskRequest(apiClient.post(ADMIN_TASK.BULK, { taskIds, action, value })),
+  assignees: (search) => taskRequest(apiClient.get(ADMIN_TASK.ASSIGNEES, { params: taskParams({ search }) })),
+  tags: () => taskRequest(apiClient.get(ADMIN_TASK.TAGS)),
+  comments: (taskId) => taskRequest(apiClient.get(ADMIN_TASK.COMMENTS(taskId))),
+  addComment: (taskId, body) => taskRequest(apiClient.post(ADMIN_TASK.COMMENTS(taskId), { body })),
+  removeComment: (taskId, commentId) => taskRequest(apiClient.delete(ADMIN_TASK.COMMENT(taskId, commentId))),
+};
+
+export const MyTaskService = {
+  list: (filters) => taskRequest(apiClient.get(MY_TASK.LIST, { params: taskParams(filters) }), { withMeta: true }),
+  summary: () => taskRequest(apiClient.get(MY_TASK.SUMMARY)),
+  get: (taskId) => taskRequest(apiClient.get(MY_TASK.BY_ID(taskId))),
+  changeStatus: (taskId, status, note) => taskRequest(apiClient.patch(MY_TASK.STATUS(taskId), { status, note })),
+  toggleSubtask: (taskId, subtaskId) => taskRequest(apiClient.patch(MY_TASK.SUBTASK(taskId, subtaskId))),
+  comments: (taskId) => taskRequest(apiClient.get(MY_TASK.COMMENTS(taskId))),
+  addComment: (taskId, body) => taskRequest(apiClient.post(MY_TASK.COMMENTS(taskId), { body })),
+  removeComment: (taskId, commentId) => taskRequest(apiClient.delete(MY_TASK.COMMENT(taskId, commentId))),
 };

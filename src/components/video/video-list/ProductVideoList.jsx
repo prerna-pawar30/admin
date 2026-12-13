@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { Video } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom"; // Hook for internal path routing
 import apiClient from "../../../utils/apiClient";
@@ -88,25 +89,24 @@ export default function ProductVideoList() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-4 sm:p-8 flex flex-col justify-between">
-      <div className="max-w-7xl mx-auto w-full flex-grow flex flex-col justify-between">
+    <div className="flex flex-col">
+      <div className="w-full flex-grow flex flex-col justify-between">
         
         <div>
           {/* Main Module Component Title Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 mb-8 border-b border-slate-200/60 gap-4">
-            <div className="text-left">
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight">
-                Product <span className="text-[#E68736]">Videos</span>
-              </h1>
-              <p className="text-slate-400 text-xs font-medium mt-0.5">
-                Maintain embedded media listings configuration items
-              </p>
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Video size={20} /></span>
+              <div>
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Product Videos</h1>
+                <p className="mt-1 text-sm text-slate-500">YouTube videos shown on product pages.</p>
+              </div>
             </div>
 
             {/* Dynamic Interactive Action - Routing Button Link */}
             <button
               onClick={() => navigate("/marketing/videos/add")}
-              className="inline-flex items-center justify-center gap-2 bg-[#E68736] text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-orange-100 hover:bg-[#cf6e2e] active:scale-[0.98] transition-all self-start sm:self-auto"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-600 transition-all self-start sm:self-auto"
             >
               <Plus size={16} strokeWidth={3} />
               <span>Add Video</span>
@@ -152,7 +152,7 @@ export default function ProductVideoList() {
 
         {/* Custom Pagination Footer Attachment Module */}
         {!loading && totalItems > 0 && (
-          <div className="mt-12 bg-white rounded-2xl border border-slate-100 shadow-xl shadow-slate-100/40 overflow-hidden">
+          <div className="mt-12 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
             <Pagination
               totalItems={totalItems}
               itemsPerPage={itemsPerPage}

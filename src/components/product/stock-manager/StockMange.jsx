@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import PageHeader from "../../ui/PageHeader";
 import React, { useState, useEffect } from 'react';
 import { ProductService } from '../../../backend/ApiService';
 import StockGrid from './StockGrid';
@@ -106,27 +107,20 @@ const submitUpdate = async (updatedProduct) => {
   };
 
   if (loading) return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-white">
+    <div className="flex flex-col items-center justify-center min-h-[50vh]">
       <div className="w-12 h-12 border-4 border-orange-100 border-t-orange-500 rounded-full animate-spin mb-4"></div>
-      <p className="font-bold text-orange-900 animate-pulse uppercase tracking-widest text-sm">Loading Warehouse...</p>
+      <p className="font-bold text-orange-900 animate-pulse uppercase tracking-wider text-sm">Loading Warehouse...</p>
     </div>
   );
 
   return (
-    <div className=" min-h-screen font-sans bg-gray-50/50">
-      <div className="max-w-7xl mx-auto p-6 lg:p-10">
-        <header className="mb-12 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-black text-gray-900 tracking-tight">
-              Stock <span className="text-orange-500">Master</span>
-            </h1>
-            <p className="text-gray-500 mt-1 font-medium">Manage your digital inventory and variant levels.</p>
-          </div>
-          <div className="flex items-center gap-3 bg-white shadow-sm border border-orange-100 px-5 py-2.5 rounded-2xl">
-            <div className="w-2 h-2 bg-orange-500 rounded-full animate-ping"></div>
-            <span className="text-sm font-bold text-gray-700">{totalProducts} Total Products</span>
-          </div>
-        </header>
+    <div>
+      <div>
+        <PageHeader
+          title="Stock Control"
+          badge={totalProducts ? `${totalProducts} products` : undefined}
+          description="Update stock levels for products and their variants."
+        />
 
         <StockGrid 
           products={products} 

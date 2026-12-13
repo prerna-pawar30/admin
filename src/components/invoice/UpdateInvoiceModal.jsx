@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { InvoiceService } from "../../backend/ApiService";
 import Swal from "sweetalert2"; 
 import DropdownGroup from "../../components/ui/DropdownGroup"; // Adjust relative path if needed
+import { Dialog, DialogButton, DialogFooter, DialogHeader } from "../ui/Dialog";
 import { 
   X, Building2, Truck, FileText, User, 
   ShoppingBag, Calculator, Trash2, Plus 
@@ -184,32 +185,16 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end justify-center p-4 z-[100]">
-      <div className="bg-slate-50 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden border border-slate-200/80 flex flex-col h-[85vh] transition-all duration-200">
-        
-        {/* Header */}
-        <div className="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="bg-orange-500/10 text-orange-600 p-2 rounded-xl">
-              <FileText size={22} />
-            </div>
-            <div className="text-left">
-              <h2 className="text-xl font-bold text-slate-800 tracking-tight">Update Invoice</h2>
-              <span className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200/60">
-                #{invoice.invoiceNumber || "Draft"}
-              </span>
-            </div>
-          </div>
-          <button 
-            onClick={onClose} 
-            className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-2 rounded-xl transition-all"
-          >
-            <X size={20} />
-          </button>
-        </div>
+    <Dialog open onClose={onClose} variant="drawer" size="2xl" label="Update invoice">
+      <DialogHeader
+        icon={FileText}
+        title="Update invoice"
+        subtitle={<span className="font-mono">#{invoice.invoiceNumber || "Draft"}</span>}
+        onClose={onClose}
+      />
 
         {/* Scrollable Form Content */}
-        <form onSubmit={handleSubmit} className="pt-6 px-6 pb-2 overflow-y-auto flex-1 text-left bg-slate-50/50">
+        <form id="update-invoice-form" onSubmit={handleSubmit} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-slate-50/60 px-4 pb-2 pt-5 text-left sm:px-6">
           
           {/* 1. Billing Details */}
           <section className="bg-white rounded-xl p-5 border border-slate-200/60 shadow-sm space-y-4 mb-6">
@@ -494,7 +479,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
                     type="text"
                     inputMode="decimal"
                     onWheel={handleWheelBlur}
-                    className="w-32 bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-right font-medium text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
+                    className="w-28 shrink-0 bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-right font-medium text-slate-800 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                     value={formData.summary.freightCost} 
                     onChange={(e) => handleSummaryChange("freightCost", e.target.value)} 
                   />
@@ -505,7 +490,7 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
                     type="text"
                     inputMode="decimal"
                     onWheel={handleWheelBlur}
-                    className="w-32 bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-right font-bold text-orange-600 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
+                    className="w-28 shrink-0 bg-white border-slate-200 border rounded-lg px-3 py-1.5 text-right text-orange-600 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all" 
                     value={formData.summary.paidAmount} 
                     onChange={(e) => handleSummaryChange("paidAmount", e.target.value)} 
                   />
@@ -515,25 +500,15 @@ const UpdateInvoiceModal = ({ invoice, onClose, onRefresh }) => {
           </section>
         </form>
 
-        {/* Footer */}
-        <div className="p-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row gap-3 shrink-0 justify-end">
-          <button 
-            type="button" 
-            onClick={onClose} 
-            className="w-full sm:w-32 px-4 py-2.5 text-slate-600 font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-all text-sm"
-          >
-            Cancel
-          </button>
-          <button 
-            onClick={handleSubmit} 
-            disabled={isSubmitting} 
-            className="w-full sm:w-48 px-4 py-2.5 bg-orange-500 text-white font-bold rounded-xl hover:bg-orange-600 transition-all shadow-md shadow-orange-500/20 disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
-          >
-            {isSubmitting ? "Processing..." : "Update Full Invoice"}
-          </button>
-        </div>
-      </div>
-    </div>
+      <DialogFooter>
+        <DialogButton tone="ghost" onClick={onClose}>
+          Cancel
+        </DialogButton>
+        <DialogButton tone="primary" type="submit" form="update-invoice-form" isLoading={isSubmitting} className="flex-1 sm:flex-none">
+          {isSubmitting ? "Saving..." : "Save invoice"}
+        </DialogButton>
+      </DialogFooter>
+    </Dialog>
   );
 };
 

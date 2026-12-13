@@ -2,10 +2,10 @@ import React from "react";
 
 export default function InputGroup({ label, ...props }) {
   return (
-    <div className="flex flex-col gap-2 group">
-      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 group-focus-within:text-[#E68736] transition-colors">{label}</label>
+    <div className="flex flex-col gap-1.5 group">
+      <label className="text-xs font-semibold text-slate-600 transition-colors group-focus-within:text-brand-600">{label}</label>
       <input
-        className="w-full px-6 py-4 rounded-2xl border-2 border-orange-200 bg-slate-50/50 focus:bg-white focus:border-orange-200 outline-none text-sm font-bold text-slate-700 transition-all"
+        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition-colors placeholder:text-slate-400 hover:border-slate-300"
         {...props}
         onChange={e => props.onChange ? props.onChange(e.target.value) : null}
       />

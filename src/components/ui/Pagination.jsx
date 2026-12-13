@@ -1,71 +1,83 @@
-import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
+/** Shared pagination bar: "Showing x–y of z" + compact page buttons. Responsive. */
 const Pagination = ({ totalItems = 0, itemsPerPage = 10, currentPage, setCurrentPage }) => {
-  const safeItemsPerPage = itemsPerPage > 0 ? itemsPerPage : 10;
-  const totalPages = Math.ceil(totalItems / safeItemsPerPage);
+  const perPage = itemsPerPage > 0 ? itemsPerPage : 10;
+  const totalPages = Math.ceil(totalItems / perPage);
 
   if (totalItems <= 0 || totalPages <= 1) return null;
 
-  // Logic to show only a few page numbers (e.g., 2 before and 2 after current)
-  const getPageNumbers = () => {
-    const pages = [];
-    const startPage = Math.max(1, currentPage - 2);
-    const endPage = Math.min(totalPages, currentPage + 2);
+  const pages = [];
+  const start = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+  const end = Math.min(totalPages, start + 4);
+  for (let i = start; i <= end; i++) pages.push(i);
 
-    for (let i = startPage; i <= endPage; i++) {
-      pages.push(i);
-    }
-    return pages;
-  };
+  const btn =
+    "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-40";
 
   return (
-    <div className="px-10 py-8 border-t border-slate-50 flex items-center justify-between bg-slate-50/20">
-      <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
-        Showing {((currentPage - 1) * safeItemsPerPage) + 1} - {Math.min(currentPage * safeItemsPerPage, totalItems)} of {totalItems}
+    <div className="flex flex-col items-center justify-between gap-3 px-1 py-3 sm:flex-row">
+      <p className="text-sm text-slate-500">
+        Showing <span className="font-semibold text-slate-700">{(currentPage - 1) * perPage + 1}</span>–
+        <span className="font-semibold text-slate-700">{Math.min(currentPage * perPage, totalItems)}</span> of{" "}
+        <span className="font-semibold text-slate-700">{totalItems}</span>
       </p>
-      
-      <div className="flex items-center gap-2">
-        <button 
-          disabled={currentPage === 1} 
-          onClick={() => setCurrentPage(1)} // Go to first
-          className="p-2 text-slate-400 disabled:opacity-20 hover:text-orange-500"
+
+      <nav className="flex items-center gap-1" aria-label="Pagination">
+        <button
+          type="button"
+          disabled={currentPage === 1}
+          onClick={() => setCurrentPage(currentPage - 1)}
+          className={`${btn} border-slate-200 bg-white text-slate-600 hover:bg-slate-50`}
+          aria-label="Previous page"
         >
-          First
+          <ChevronLeft size={16} />
         </button>
 
-        <button 
-          disabled={currentPage === 1} 
-          onClick={() => setCurrentPage(prev => prev - 1)} 
-          className="p-2.5 rounded-xl border border-slate-200 text-slate-400 disabled:opacity-20 hover:bg-white transition-all"
-        >
-          <ChevronLeft size={18}/>
-        </button>
-
-        <div className="flex gap-1">
-          {getPageNumbers().map((page) => (
-            <button 
-              key={page} 
-              onClick={() => setCurrentPage(page)} 
-              className={`w-10 h-10 rounded-xl text-xs font-black transition-all ${
-                currentPage === page 
-                  ? "bg-orange-500 text-white shadow-lg shadow-orange-200" 
-                  : "text-slate-400 hover:bg-white"
-              }`}
-            >
-              {page}
+        {start > 1 && (
+          <>
+            <button type="button" onClick={() => setCurrentPage(1)} className={`${btn} border-transparent text-slate-600 hover:bg-slate-100`}>
+              1
             </button>
-          ))}
-        </div>
+            {start > 2 && <span className="px-1 text-slate-400">…</span>}
+          </>
+        )}
 
-        <button 
-          disabled={currentPage === totalPages} 
-          onClick={() => setCurrentPage(prev => prev + 1)} 
-          className="p-2.5 rounded-xl border border-slate-200 text-slate-400 disabled:opacity-20 hover:bg-white transition-all"
+        {pages.map((page) => (
+          <button
+            type="button"
+            key={page}
+            onClick={() => setCurrentPage(page)}
+            aria-current={currentPage === page ? "page" : undefined}
+            className={`${btn} ${
+              currentPage === page
+                ? "border-brand-500 bg-brand-500 text-white shadow-sm"
+                : "border-transparent text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+
+        {end < totalPages && (
+          <>
+            {end < totalPages - 1 && <span className="px-1 text-slate-400">…</span>}
+            <button type="button" onClick={() => setCurrentPage(totalPages)} className={`${btn} border-transparent text-slate-600 hover:bg-slate-100`}>
+              {totalPages}
+            </button>
+          </>
+        )}
+
+        <button
+          type="button"
+          disabled={currentPage === totalPages}
+          onClick={() => setCurrentPage(currentPage + 1)}
+          className={`${btn} border-slate-200 bg-white text-slate-600 hover:bg-slate-50`}
+          aria-label="Next page"
         >
-          <ChevronRight size={18}/>
+          <ChevronRight size={16} />
         </button>
-      </div>
+      </nav>
     </div>
   );
 };

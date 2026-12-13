@@ -104,8 +104,8 @@ const processedBanners = useMemo(() => {
   };
 
   return (
-    <div className="min-h-screen  py-12 px-4 sm:px-6 lg:px-8 md:py-20">
-      <div className="max-w-7xl mx-auto">
+    <div>
+      <div>
         <HeaderActions 
           searchQuery={searchQuery} 
           setSearchQuery={setSearchQuery} 

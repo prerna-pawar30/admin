@@ -1,5 +1,8 @@
 /* eslint-disable no-unused-vars */
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { HR_PERMISSIONS } from "../../../constants/PayrollConstants";
 import { HiMail, HiChevronDown, HiUserGroup } from "react-icons/hi";
 import { LuCalendarDays, LuShieldAlert } from "react-icons/lu";
 import Swal from "sweetalert2";
@@ -25,7 +28,7 @@ const RoleBadge = ({ role, onChange, isLoading }) => {
         disabled={isLoading}
         value={role}
         onChange={(e) => onChange(Number(e.target.value))}
-        className={`appearance-none cursor-pointer pl-3 pr-8 py-1.5 rounded-lg text-[10px] md:text-xs font-bold uppercase border outline-none transition-all ${
+        className={`appearance-none cursor-pointer pl-3 pr-8 py-1.5 rounded-lg text-[11px] md:text-xs font-bold uppercase border outline-none transition-all ${
           roleStyles[role] || "bg-slate-50 text-slate-600 border-slate-200"
         } ${isLoading ? "opacity-40" : "hover:border-[#E68736] hover:bg-white"}`}
       >
@@ -65,11 +68,11 @@ const PermissionsBadge = ({ permissions, onClick }) => {
     >
       {validPermissions.length > 0 ? (
         <>
-          <span className="text-[10px] bg-slate-100 text-slate-700 px-2 py-1 rounded font-bold uppercase">
+          <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-1 rounded font-bold uppercase">
             {validPermissions[0].split('.')[1] || validPermissions[0]}
           </span>
           {validPermissions.length > 1 && (
-            <span className="text-[10px] bg-[#E68736] text-white px-1.5 py-1 rounded font-black">
+            <span className="text-[11px] bg-[#E68736] text-white px-1.5 py-1 rounded font-bold">
               +{validPermissions.length - 1}
             </span>
           )}
@@ -77,7 +80,7 @@ const PermissionsBadge = ({ permissions, onClick }) => {
       ) : (
         <div className="flex items-center gap-1 text-slate-300">
           <LuShieldAlert size={12} />
-          <span className="text-[10px] font-bold uppercase italic">Restricted</span>
+          <span className="text-[11px] font-bold uppercase">Restricted</span>
         </div>
       )}
     </button>
@@ -85,6 +88,8 @@ const PermissionsBadge = ({ permissions, onClick }) => {
 };
 
 const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) => {
+  const currentUser = useSelector((state) => state.auth.user);
+  const canEditInfo = [0, 1].includes(Number(currentUser?.role)) || currentUser?.permissions?.includes(HR_PERMISSIONS.PROFILE_UPDATE);
   const [updatingId, setUpdatingId] = useState(null);
 
   // Pagination State
@@ -130,17 +135,17 @@ const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) =
   };
 
   return (
-    <div className="bg-white rounded-[2rem] shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden flex flex-col">
+    <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden flex flex-col">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
             <tr className="bg-slate-50/80">
-              <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-left">
+              <th className="px-5 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-left">
                 <div className="flex items-center gap-2"><HiUserGroup size={14}/> Member</div>
               </th>
-              <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-left">Access Role</th>
-              <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-left">Permissions</th>
-              <th className="px-8 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-wider text-right">
+              <th className="px-5 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-left">Access Role</th>
+              <th className="px-5 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-left">Permissions</th>
+              <th className="px-5 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-right">
                 <div className="flex items-center justify-end gap-2"><LuCalendarDays size={14}/> Joined</div>
               </th>
             </tr>
@@ -159,7 +164,7 @@ const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) =
             ) : currentEmployees.length > 0 ? (
               currentEmployees.map((emp) => (
                 <tr key={emp._id} className="hover:bg-slate-50/50 transition-colors group">
-                  <td className="px-8 py-5">
+                  <td className="px-5 py-3.5">
                     <div className="flex items-center gap-4">
                       <div className="relative">
                         <div className="w-11 h-11 rounded-xl bg-slate-900 flex items-center justify-center font-bold text-white text-sm shadow-md group-hover:scale-105 transition-transform">
@@ -178,7 +183,7 @@ const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) =
                     </div>
                   </td>
 
-                  <td className="px-8 py-5">
+                  <td className="px-5 py-3.5">
                     <RoleBadge
                       role={emp.role}
                       isLoading={updatingId === emp._id}
@@ -186,24 +191,32 @@ const EmployeeTable = ({ employees, loading, onSelectEmployee, setEmployees }) =
                     />
                   </td>
 
-                  <td className="px-8 py-5">
+                  <td className="px-5 py-3.5">
                     <PermissionsBadge
                       permissions={emp.permissions}
                       onClick={() => onSelectEmployee(emp)}
                     />
                   </td>
 
-                  <td className="px-8 py-5 text-right font-medium text-slate-400 text-xs">
+                  <td className="px-5 py-3.5 text-right font-medium text-slate-400 text-xs">
                     {emp.createdAt
                       ? new Date(emp.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
                       : '—'}
+                    {canEditInfo && (
+                      <Link
+                        to={`/workforce/employees/${emp._id}/edit`}
+                        className="mt-1.5 block text-[11px] font-bold text-[#E68736] hover:underline"
+                      >
+                        Edit info
+                      </Link>
+                    )}
                   </td>
                 </tr>
               ))
             ) : (
               <tr>
                 <td colSpan="4" className="py-24 text-center">
-                  <p className="text-slate-400 font-bold uppercase tracking-widest text-[11px]">No active team members found</p>
+                  <p className="text-slate-400 font-bold uppercase tracking-wider text-[11px]">No active team members found</p>
                 </td>
               </tr>
             )}

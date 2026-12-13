@@ -316,7 +316,7 @@ useEffect(() => {
   };
 
   return (
-    <div className="min-h-screen py-6 px-2 sm:px-6 font-sans">
+    <div>
       <ProductTableView
         products={products}
         query={query}
@@ -329,7 +329,7 @@ useEffect(() => {
         onDelete={handleDeleteProduct}
         onDuplicate={handleDuplicateProduct}
       />
-      <div className="mt-8">
+      <div className="mt-6">
             <Pagination
               totalItems={totalProducts}
               itemsPerPage={itemsPerPage} // Use the constant itemsPerPage (8)

@@ -4,11 +4,11 @@ import { ChevronDown } from "lucide-react";
 export default function MultiSelectGroup({ label, options, values, onChange }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex flex-col gap-2 relative group">
-      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 group-focus-within:text-[#E68736] transition-colors">{label}</label>
+    <div className="flex flex-col gap-1.5 relative group">
+      <label className="text-xs font-semibold text-slate-600 transition-colors group-focus-within:text-brand-600">{label}</label>
       <div
         onClick={() => setOpen(!open)}
-        className="w-full px-6 py-4 rounded-2xl border-2 border-orange-200 bg-slate-50/50 cursor-pointer flex justify-between items-center text-sm font-bold text-slate-700 hover:bg-white transition-all"
+        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white shadow-sm cursor-pointer flex justify-between items-center text-sm text-slate-800 hover:border-slate-300 transition-all"
       >
         <span>{values.length > 0 ? `${values.length} Brands Assigned` : "Assign Brand..."}</span>
         <ChevronDown size={18} className={`text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />

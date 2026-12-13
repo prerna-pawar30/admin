@@ -23,7 +23,7 @@ export default function ReusableList({ data = [], columns = [], loading, onAdd, 
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <Loader2 className="text-[#E68736] animate-spin mb-4" size={40} />
-        <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Loading {title}...</p>
+        <p className="text-slate-400 font-bold uppercase tracking-wider text-xs">Loading {title}...</p>
       </div>
     );
   }
@@ -32,7 +32,7 @@ export default function ReusableList({ data = [], columns = [], loading, onAdd, 
     <div className="space-y-6">
       {/* Header Section */}
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
+        <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
           {title} <span className="text-[#E68736]">({data.length})</span>
         </h1>
         {onAdd && (
@@ -48,12 +48,12 @@ export default function ReusableList({ data = [], columns = [], loading, onAdd, 
 
       {/* List / Table Section */}
       {sortedData.length > 0 ? (
-        <div className="bg-white border-2 border-slate-100 rounded-[2rem] overflow-hidden shadow-sm">
+        <div className="bg-white border-2 border-slate-100 rounded-2xl overflow-hidden shadow-sm">
           <table className="w-full text-left border-collapse">
             <thead className="bg-slate-50 border-b-2 border-slate-100">
               <tr>
                 {columns.map((col, idx) => (
-                  <th key={idx} className="p-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                  <th key={idx} className="p-5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                     {col.header}
                   </th>
                 ))}
@@ -74,9 +74,9 @@ export default function ReusableList({ data = [], columns = [], loading, onAdd, 
           </table>
         </div>
       ) : (
-        <div className="text-center py-20 bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200">
+        <div className="text-center py-20 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
           <Inbox className="mx-auto text-slate-300 mb-4" size={48} />
-          <p className="text-slate-500 font-bold uppercase tracking-widest text-xs">No data found</p>
+          <p className="text-slate-500 font-bold uppercase tracking-wider text-xs">No data found</p>
         </div>
       )}
     </div>

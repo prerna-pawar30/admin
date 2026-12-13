@@ -1,149 +1,113 @@
-/* eslint-disable no-unused-vars */
-import React, { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React from "react";
+import { XCircle } from "lucide-react";
+import { LEAVE_STATUS_STYLE, leaveTypeLabel, sessionLabel } from "../../../constants/LeaveConstants";
+import { formatDateKey } from "../../../utils/IstTime";
+import { EmptyBlock, ErrorBlock, LoadingBlock } from "../../ui/StateBlock";
+import Pagination from "../../ui/Pagination";
 
-const LeaveTable = ({ data = [] }) => {
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
+const dateRange = (leave) =>
+  leave.toDate !== leave.fromDate
+    ? `${formatDateKey(leave.fromDate, { day: "2-digit", month: "short" })} → ${formatDateKey(leave.toDate, { day: "2-digit", month: "short", year: "numeric" })}`
+    : formatDateKey(leave.fromDate, { day: "2-digit", month: "short", year: "numeric" });
 
-  // 1. DATA CLEANING: Remove duplicates before processing
-  // This ensures that if the same record is sent twice, it only shows once.
-  const uniqueData = useMemo(() => {
-    const map = new Map();
-    data.forEach(item => {
-      // Use a unique identifier (id, _id, or a string combination of fields)
-      const identifier = item.id || item._id || `${item.fromDate}-${item.leaveReason}`;
-      if (!map.has(identifier)) {
-        map.set(identifier, item);
-      }
-    });
-    return Array.from(map.values());
-  }, [data]);
+const TypeCell = ({ leave }) => (
+  <div className="flex items-center gap-2">
+    <span className="font-bold text-slate-700">{leaveTypeLabel(leave.leaveType)}</span>
+    {leave.leaveDuration === "HALF_DAY" && (
+      <span className="rounded-md bg-orange-100 px-1.5 py-0.5 text-[11px] font-bold text-orange-700">½ {sessionLabel(leave.halfDaySession)}</span>
+    )}
+  </div>
+);
 
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "N/A";
-    return new Date(dateStr).toLocaleDateString('en-GB', { 
-      day: '2-digit', 
-      month: 'short', 
-      year: 'numeric' 
-    });
-  };
+const PaidCell = ({ leave }) =>
+  leave.status === "APPROVED" ? (
+    <span className="text-xs font-bold">
+      <span className="text-emerald-600">{leave.paidDays ?? 0} paid</span>
+      {leave.unpaidDays > 0 && <span className="text-rose-600"> · {leave.unpaidDays} unpaid</span>}
+    </span>
+  ) : (
+    <span className="text-slate-300">-</span>
+  );
 
-  const getStatusStyle = (status) => {
-    switch (status?.toUpperCase()) {
-      case 'APPROVED': return 'bg-emerald-100 text-emerald-600';
-      case 'REJECTED': return 'bg-rose-100 text-rose-600';
-      default: return 'bg-amber-100 text-amber-600';
-    }
-  };
+const StatusBadge = ({ status }) => (
+  <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ${LEAVE_STATUS_STYLE[status] || "bg-slate-100 text-slate-600"}`}>{status}</span>
+);
 
-  // 2. PAGINATION LOGIC: Use uniqueData instead of raw data
-  const totalPages = Math.ceil(uniqueData.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedData = uniqueData.slice(startIndex, startIndex + itemsPerPage);
+const CancelButton = ({ onClick }) => (
+  <button type="button" onClick={onClick} className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-rose-500 transition-colors hover:bg-rose-50">
+    <XCircle size={14} /> Cancel
+  </button>
+);
 
-  const handlePageChange = (newPage) => {
-    if (newPage >= 1 && newPage <= totalPages) {
-      setCurrentPage(newPage);
-    }
-  };
+/**
+ * The employee's leave requests with days (server counted), paid / unpaid, status and cancel
+ * for pending ones.
+ */
+const LeaveTable = ({ data = [], meta, loading, error, onRetry, onCancel, page, setPage }) => {
+  if (loading) return <LoadingBlock text="Loading leave" />;
+  if (error) return <ErrorBlock message={error} onRetry={onRetry} />;
+  if (!data.length) return <EmptyBlock title="No leave requests yet" hint="Your applications will appear here." />;
 
   return (
-    <div className="flex flex-col h-full bg-white rounded-xl shadow-sm border border-slate-100">
-      <div className="overflow-x-auto flex-grow">
-        <table className="w-full text-left min-w-[600px]">
+    <>
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full text-left">
           <thead>
-            <tr className="text-[10px] text-slate-400 uppercase tracking-widest border-b border-slate-100">
-              <th className="px-6 py-4">Period</th>
-              <th className="px-6 py-4">Type & Duration</th>
-              <th className="px-6 py-4">Reason</th>
-              <th className="px-6 py-4">Status</th>
+            <tr className="text-[11px] uppercase tracking-wider text-slate-400">
+              <th className="px-4 py-3 font-semibold">Type</th>
+              <th className="px-4 py-3 font-semibold">Dates</th>
+              <th className="px-4 py-3 font-semibold">Days</th>
+              <th className="px-4 py-3 font-semibold">Paid</th>
+              <th className="px-4 py-3 font-semibold">Reason</th>
+              <th className="px-4 py-3 font-semibold">Status</th>
+              <th className="px-4 py-3 text-right font-semibold">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50">
-            {paginatedData.length > 0 ? (
-              paginatedData.map((item) => (
-                <tr 
-                  key={item.id || item._id || Math.random()} 
-                  className="hover:bg-slate-50/50 transition-colors"
-                >
-                  <td className="px-6 py-6">
-                    <div className="text-[11px] font-bold space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-slate-400 w-8">FROM:</span>
-                        <span className="text-slate-700">{formatDate(item.fromDate || item.date)}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-slate-400 w-8">TO:</span>
-                        <span className="text-slate-700">{formatDate(item.toDate || item.date)}</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-6">
-                    <div className="text-xs font-black text-slate-800 uppercase">
-                      {item.leaveType?.replace('_', ' ') || "CASUAL"}
-                    </div>
-                    <div className="text-[10px] text-slate-500 font-bold">
-                      {item.leaveDuration?.replace('_', ' ') || "FULL DAY"}
-                    </div>
-                  </td>
-                  <td className="px-6 py-6">
-                    <p className="text-xs text-slate-500 italic max-w-[250px] leading-relaxed">
-                      {item.leaveReason || "No reason provided"}
-                    </p>
-                  </td>
-                  <td className="px-6 py-6">
-                    <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase shadow-sm ${getStatusStyle(item.leaveStatus)}`}>
-                      {item.leaveStatus || "PENDING"}
-                    </span>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="4" className="text-center py-12 text-slate-400 italic text-sm">
-                  No leave applications found.
+          <tbody>
+            {data.map((leave) => (
+              <tr key={leave.approvalId} className="border-t border-slate-100 text-sm transition-colors hover:bg-slate-50/70">
+                <td className="px-4 py-3.5"><TypeCell leave={leave} /></td>
+                <td className="px-4 py-3.5 text-xs font-semibold text-slate-600">{dateRange(leave)}</td>
+                <td className="px-4 py-3.5 font-mono text-xs font-bold text-slate-700">{leave.totalDays ?? "-"}</td>
+                <td className="px-4 py-3.5"><PaidCell leave={leave} /></td>
+                <td className="max-w-[240px] px-4 py-3.5 text-xs text-slate-500" title={leave.leaveReason}>
+                  <p className="truncate">{leave.leaveReason}</p>
+                  {leave.note && <p className="mt-0.5 truncate text-[11px] text-slate-400">Admin: {leave.note}</p>}
                 </td>
+                <td className="px-4 py-3.5"><StatusBadge status={leave.status} /></td>
+                <td className="px-4 py-3.5 text-right">{leave.status === "PENDING" && <CancelButton onClick={() => onCancel(leave)} />}</td>
               </tr>
-            )}
+            ))}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination Footer */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-white">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            Page {currentPage} of {totalPages}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className={`p-2 rounded-lg border transition-all ${
-                currentPage === 1 
-                ? 'text-slate-300 border-slate-50' 
-                : 'text-orange-500 border-orange-100 hover:bg-orange-50 active:scale-90'
-              }`}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className={`p-2 rounded-lg border transition-all ${
-                currentPage === totalPages 
-                ? 'text-slate-300 border-slate-50' 
-                : 'text-orange-500 border-orange-100 hover:bg-orange-50 active:scale-90'
-              }`}
-            >
-              <ChevronRight size={16} />
-            </button>
+      {/* Mobile cards */}
+      <div className="space-y-3 md:hidden">
+        {data.map((leave) => (
+          <div key={leave.approvalId} className="rounded-2xl border border-slate-100 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <TypeCell leave={leave} />
+                <p className="mt-0.5 text-xs text-slate-500">{dateRange(leave)}</p>
+              </div>
+              <StatusBadge status={leave.status} />
+            </div>
+            <p className="mt-3 text-xs text-slate-600">{leave.leaveReason}</p>
+            {leave.note && <p className="mt-1 text-[11px] text-slate-400">Admin: {leave.note}</p>}
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
+              <span className="text-slate-500">
+                <span className="font-bold text-slate-700">{leave.totalDays ?? "-"}</span> day(s) · <PaidCell leave={leave} />
+              </span>
+              {leave.status === "PENDING" && <CancelButton onClick={() => onCancel(leave)} />}
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        ))}
+      </div>
+
+      {meta && <Pagination totalItems={meta.total} itemsPerPage={meta.limit} currentPage={page} setCurrentPage={setPage} />}
+    </>
   );
 };
 

@@ -2,10 +2,12 @@
 import React, { useState, useEffect } from "react";
 import Swal from "sweetalert2";
 import { Check, FileText } from "lucide-react";
+import { DialogBody, DialogButton, DialogFooter } from "../ui/Dialog";
 import { CouponService } from "../../backend/ApiService";
 import DropdownGroup from "../../components/ui/DropdownGroup"; // Assuming it is in the same directory
 
-export default function CouponForm({ onSuccess, initialData }) {
+export default function CouponForm({ onSuccess, onCancel, initialData }) {
+  const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState({
     code: "", title: "", description: "", couponType: "PERCENT",
     discountValue: 0, maxDiscountAmount: null, minOrderAmount: 0,
@@ -91,6 +93,7 @@ export default function CouponForm({ onSuccess, initialData }) {
       maxDiscountAmount: payload.maxDiscountAmount === null ? 0 : Number(payload.maxDiscountAmount),
     };
 
+    setIsSaving(true);
     try {
       const result = await CouponService.saveCoupon(finalPayload, initialData?.couponId);
       if (result.success) {
@@ -109,11 +112,14 @@ export default function CouponForm({ onSuccess, initialData }) {
         html: `<div class="text-left text-sm font-mono">${errorMsg}</div>`,
         icon: 'error'
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const labelStyle = "block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2";
-  const inputStyle = "w-full px-4 py-3 bg-white border border-orange-100 rounded-xl focus:border-[#E68736] focus:ring-1 focus:ring-[#E68736] outline-none text-slate-700 font-medium placeholder-slate-300 transition-all text-sm";
+  const labelStyle = "mb-1.5 block text-xs font-semibold text-slate-600";
+  const inputStyle = "h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 shadow-sm outline-none transition-all placeholder:text-slate-400 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10";
+  const sectionTitle = "text-[11px] font-bold uppercase tracking-wider text-brand-600";
 
   // Formatted options list for DropdownGroup mapping
   const brandOptions = [
@@ -137,44 +143,31 @@ export default function CouponForm({ onSuccess, initialData }) {
     { value: "false", label: "Draft / Offline" }
   ];
 
-  return (
-    <div className="max-w-5xl mx-auto bg-white rounded-3xl p-8 shadow-sm">
-      <div className="mb-8 border-b border-slate-100 pb-5">
-        <h2 className="text-xl font-bold text-slate-800 tracking-tight">
-          {initialData ? 'Refine Coupon Asset' : 'Create Coupon Asset'}
-        </h2>
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-          Adjust parameters and live visibility configurations
-        </p>
-      </div>
+  const set = (patch) => setFormData({ ...formData, ...patch });
+  const setBogo = (patch) => setFormData({ ...formData, buyXGetY: { ...formData.buyXGetY, ...patch } });
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
-          {/* LEFT SIDE: Marketing Info & Logic Rules */}
-          <div className="lg:col-span-5 space-y-5 border-r border-slate-100 lg:pr-8">
-            <span className="block text-[11px] font-black text-[#E68736] uppercase tracking-widest mb-2">Campaign Identity</span>
-            
+  return (
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <DialogBody>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+          {/* LEFT: campaign identity */}
+          <section className="min-w-0 space-y-4 lg:col-span-5 lg:border-r lg:border-slate-100 lg:pr-8">
+            <p className={sectionTitle}>Campaign identity</p>
+
             <div>
-              <label className={labelStyle}>Coupon Code</label>
+              <label className={labelStyle}>Coupon code</label>
               <input
                 value={formData.code}
                 required
-                placeholder="E.g., SUMMER50"
-                className={`${inputStyle} font-mono tracking-wider uppercase`}
-                onChange={e => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                placeholder="e.g. SUMMER50"
+                className={`${inputStyle} font-mono uppercase tracking-wider`}
+                onChange={(e) => set({ code: e.target.value.toUpperCase() })}
               />
             </div>
 
             <div>
-              <label className={labelStyle}>Campaign Title</label>
-              <input
-                value={formData.title}
-                required
-                placeholder="Enter consumer facing title"
-                className={inputStyle}
-                onChange={e => setFormData({ ...formData, title: e.target.value })}
-              />
+              <label className={labelStyle}>Campaign title</label>
+              <input value={formData.title} required placeholder="Customer-facing title" className={inputStyle} onChange={(e) => set({ title: e.target.value })} />
             </div>
 
             <div>
@@ -182,126 +175,109 @@ export default function CouponForm({ onSuccess, initialData }) {
               <textarea
                 value={formData.description}
                 rows={4}
-                placeholder="Describe terms and eligibility definitions..."
-                className={`${inputStyle} resize-none leading-relaxed`}
-                onChange={e => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Terms and eligibility..."
+                className={`${inputStyle} h-auto resize-y py-2.5 leading-relaxed [overflow-wrap:anywhere]`}
+                onChange={(e) => set({ description: e.target.value })}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4 pt-2">
-              <div>
-                <label className={labelStyle}>Start Date</label>
-                <input
-                  type="date"
-                  value={formData.startDate}
-                  className={inputStyle}
-                  onChange={e => setFormData({ ...formData, startDate: e.target.value })}
-                />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label className={labelStyle}>Start date</label>
+                <input type="date" value={formData.startDate} className={inputStyle} onChange={(e) => set({ startDate: e.target.value })} />
               </div>
-              <div>
-                <label className={labelStyle}>End Date</label>
-                <input
-                  type="date"
-                  value={formData.endDate}
-                  className={inputStyle}
-                  onChange={e => setFormData({ ...formData, endDate: e.target.value })}
-                />
+              <div className="min-w-0">
+                <label className={labelStyle}>End date</label>
+                <input type="date" value={formData.endDate} className={inputStyle} onChange={(e) => set({ endDate: e.target.value })} />
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* RIGHT SIDE: Financial Configuration & Controls */}
-          <div className="lg:col-span-7 space-y-6">
-            <span className="block text-[11px] font-black text-[#E68736] uppercase tracking-widest">Configuration Rules</span>
+          {/* RIGHT: rules */}
+          <section className="min-w-0 space-y-5 lg:col-span-7">
+            <p className={sectionTitle}>Configuration rules</p>
 
             <div>
-              <label className={labelStyle}>Select Coupon Type</label>
-              <div className="grid grid-cols-4 gap-2 bg-slate-50 p-1 rounded-xl border border-slate-100">
-                {["PERCENT", "FIXED", "FREESHIP", "BUY_X_GET_Y_FREE"].map(t => (
+              <label className={labelStyle}>Coupon type</label>
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1 sm:grid-cols-4">
+                {[
+                  ["PERCENT", "Percent"],
+                  ["FIXED", "Fixed"],
+                  ["FREESHIP", "Free ship"],
+                  ["BUY_X_GET_Y_FREE", "Buy X get Y"],
+                ].map(([type, label]) => (
                   <button
-                    key={t}
+                    key={type}
                     type="button"
-                    onClick={() => setFormData({ ...formData, couponType: t })}
-                    className={`py-2 px-1 rounded-lg text-[10px] font-bold transition-all text-center tracking-tight ${
-                      formData.couponType === t
-                        ? 'bg-white text-[#E68736] shadow-sm border border-orange-100 font-extrabold'
-                        : 'text-slate-400 hover:text-slate-600'
+                    onClick={() => set({ couponType: type })}
+                    className={`rounded-lg px-2 py-2 text-xs font-semibold transition-all ${
+                      formData.couponType === type ? "bg-white text-brand-600 shadow-sm ring-1 ring-brand-200" : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
-                    {t.replace(/_/g, ' ')}
+                    {label}
                   </button>
                 ))}
               </div>
             </div>
 
             {formData.couponType === "BUY_X_GET_Y_FREE" ? (
-              <div className="p-5 bg-orange-50/30 rounded-xl border border-orange-100 space-y-4">
-                <div className="flex gap-2 items-center justify-between border-b border-orange-100/50 pb-3">
-                  <span className="text-xs font-bold text-slate-700">BOGO Assignment Metric</span>
-                  <div className="flex bg-white border border-slate-200 p-0.5 rounded-lg">
-                    {["BRAND", "CATEGORY"].map(t => (
+              <div className="space-y-4 rounded-2xl border border-brand-100 bg-brand-50/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 pb-3">
+                  <span className="text-xs font-bold text-slate-700">Buy X get Y applies to</span>
+                  <div className="flex rounded-lg border border-slate-200 bg-white p-0.5">
+                    {["BRAND", "CATEGORY"].map((t) => (
                       <button
                         key={t}
                         type="button"
                         onClick={() => setBogoTab(t)}
-                        className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all ${
-                          bogoTab === t ? 'bg-[#E68736] text-white' : 'text-slate-400'
-                        }`}
+                        className={`rounded-md px-3 py-1 text-[11px] font-bold transition-all ${bogoTab === t ? "bg-brand-500 text-white" : "text-slate-500"}`}
                       >
-                        {t}
+                        {t === "BRAND" ? "Brand" : "Category"}
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase">Buy Condition</label>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="min-w-0 space-y-2">
+                    <label className={labelStyle}>Customer buys (qty)</label>
                     <input
                       type="number"
-                      placeholder="Min Qty"
+                      placeholder="Min qty"
                       className={inputStyle}
                       value={formData.buyXGetY.buyQuantity || ""}
-                      onChange={e => setFormData({ ...formData, buyXGetY: { ...formData.buyXGetY, buyQuantity: Number(e.target.value) } })}
+                      onChange={(e) => setBogo({ buyQuantity: Number(e.target.value) })}
                     />
                     <DropdownGroup
-                      value={bogoTab === "BRAND" ? (formData.buyXGetY.buyBrand || "") : (formData.buyXGetY.buyCategory || "")}
+                      value={bogoTab === "BRAND" ? formData.buyXGetY.buyBrand || "" : formData.buyXGetY.buyCategory || ""}
                       options={bogoTab === "BRAND" ? brandOptions : categoryOptions}
                       onChange={(val) => {
                         const fallbackVal = val || null;
-                        setFormData({
-                          ...formData,
-                          buyXGetY: {
-                            ...formData.buyXGetY,
-                            buyBrand: bogoTab === "BRAND" ? fallbackVal : null,
-                            buyCategory: bogoTab === "CATEGORY" ? fallbackVal : null
-                          }
+                        setBogo({
+                          buyBrand: bogoTab === "BRAND" ? fallbackVal : null,
+                          buyCategory: bogoTab === "CATEGORY" ? fallbackVal : null,
                         });
                       }}
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-[#E68736] uppercase">Reward Condition</label>
+                  <div className="min-w-0 space-y-2">
+                    <label className={`${labelStyle} text-brand-600`}>Customer gets free (qty)</label>
                     <input
                       type="number"
-                      placeholder="Free Qty"
+                      placeholder="Free qty"
                       className={inputStyle}
                       value={formData.buyXGetY.getQuantity || ""}
-                      onChange={e => setFormData({ ...formData, buyXGetY: { ...formData.buyXGetY, getQuantity: Number(e.target.value) } })}
+                      onChange={(e) => setBogo({ getQuantity: Number(e.target.value) })}
                     />
                     <DropdownGroup
-                      value={bogoTab === "BRAND" ? (formData.buyXGetY.getBrand || "") : (formData.buyXGetY.getCategory || "")}
+                      value={bogoTab === "BRAND" ? formData.buyXGetY.getBrand || "" : formData.buyXGetY.getCategory || ""}
                       options={bogoTab === "BRAND" ? brandOptions : categoryOptions}
                       onChange={(val) => {
                         const fallbackVal = val || null;
-                        setFormData({
-                          ...formData,
-                          buyXGetY: {
-                            ...formData.buyXGetY,
-                            getBrand: bogoTab === "BRAND" ? fallbackVal : null,
-                            getCategory: bogoTab === "CATEGORY" ? fallbackVal : null
-                          }
+                        setBogo({
+                          getBrand: bogoTab === "BRAND" ? fallbackVal : null,
+                          getCategory: bogoTab === "CATEGORY" ? fallbackVal : null,
                         });
                       }}
                     />
@@ -309,94 +285,77 @@ export default function CouponForm({ onSuccess, initialData }) {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className={labelStyle}>Value ({formData.couponType === 'PERCENT' ? '%' : '₹'})</label>
-                  <input
-                    value={formData.discountValue}
-                    type="number"
-                    className={inputStyle}
-                    onChange={e => setFormData({ ...formData, discountValue: Number(e.target.value) })}
-                  />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="min-w-0">
+                  <label className={labelStyle}>Value ({formData.couponType === "PERCENT" ? "%" : "₹"})</label>
+                  <input value={formData.discountValue} type="number" className={inputStyle} onChange={(e) => set({ discountValue: Number(e.target.value) })} />
                 </div>
-                <div>
-                  <label className={labelStyle}>Min Order (₹)</label>
-                  <input
-                    value={formData.minOrderAmount}
-                    type="number"
-                    className={inputStyle}
-                    onChange={e => setFormData({ ...formData, minOrderAmount: Number(e.target.value) })}
-                  />
+                <div className="min-w-0">
+                  <label className={labelStyle}>Min order (₹)</label>
+                  <input value={formData.minOrderAmount} type="number" className={inputStyle} onChange={(e) => set({ minOrderAmount: Number(e.target.value) })} />
                 </div>
-                <div>
-                  <label className={labelStyle}>Max Cap (₹)</label>
+                <div className="min-w-0">
+                  <label className={labelStyle}>Max cap (₹)</label>
                   <input
                     value={formData.maxDiscountAmount || ""}
                     type="number"
-                    placeholder="No Limit"
+                    placeholder="No limit"
                     className={inputStyle}
-                    onChange={e => setFormData({ ...formData, maxDiscountAmount: e.target.value ? Number(e.target.value) : null })}
+                    onChange={(e) => set({ maxDiscountAmount: e.target.value ? Number(e.target.value) : null })}
                   />
                 </div>
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <DropdownGroup
-                label="Applicable Target Scope"
+                label="Applies to"
                 value={formData.applicableTo}
                 options={targetScopeOptions}
-                onChange={val => setFormData({ ...formData, applicableTo: val, applicableBrands: [], applicableCategories: [] })}
+                onChange={(val) => set({ applicableTo: val, applicableBrands: [], applicableCategories: [] })}
               />
-
               {formData.applicableTo !== "ALL" && (
                 <DropdownGroup
-                  label="Target Entry Select"
+                  label={formData.applicableTo === "BRAND" ? "Brand" : "Category"}
                   value={formData.applicableTo === "BRAND" ? formData.applicableBrands[0] || "" : formData.applicableCategories[0] || ""}
                   options={formData.applicableTo === "BRAND" ? brandOptions : categoryOptions}
-                  onChange={(val) => {
-                    setFormData({
-                      ...formData,
+                  onChange={(val) =>
+                    set({
                       applicableBrands: formData.applicableTo === "BRAND" ? [val] : [],
                       applicableCategories: formData.applicableTo === "CATEGORY" ? [val] : [],
-                    });
-                  }}
+                    })
+                  }
                 />
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-              <div>
-                <label className={labelStyle}>Sequence Order</label>
-                <input
-                  type="text"
-                  value={formData.sequence || "100"}
-                  className={inputStyle}
-                  onChange={e => setFormData({ ...formData, sequence: e.target.value })}
-                />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label className={labelStyle}>Sequence order</label>
+                <input type="text" value={formData.sequence || "100"} className={inputStyle} onChange={(e) => set({ sequence: e.target.value })} />
               </div>
-
               <DropdownGroup
-                label="Live Status"
+                label="Live status"
                 value={formData.isActive ? "true" : "false"}
                 options={liveStatusOptions}
-                onChange={val => setFormData({ ...formData, isActive: val === "true" })}
+                onChange={(val) => set({ isActive: val === "true" })}
               />
             </div>
-
-            <div className="pt-4">
-              <button
-                type="submit"
-                className="w-full py-3.5 bg-[#E68736] hover:bg-[#d47627] text-white text-xs font-black uppercase tracking-widest rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                {formData.isActive ? <Check size={14} strokeWidth={3} /> : <FileText size={14} />}
-                COMMIT CAMPAIGN UPDATE
-              </button>
-            </div>
-
-          </div>
+          </section>
         </div>
-      </form>
-    </div>
+      </DialogBody>
+
+      <DialogFooter>
+        {onCancel && (
+          <DialogButton tone="ghost" onClick={onCancel}>
+            Cancel
+          </DialogButton>
+        )}
+        <DialogButton tone="primary" type="submit" isLoading={isSaving} className="flex-1 sm:flex-none">
+          {!isSaving && (formData.isActive ? <Check size={15} strokeWidth={2.5} /> : <FileText size={15} />)}
+          {initialData ? "Save changes" : "Create coupon"}
+        </DialogButton>
+      </DialogFooter>
+    </form>
   );
 }

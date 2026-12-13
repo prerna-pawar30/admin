@@ -25,13 +25,19 @@ export const API_ROUTES = {
     // EMPLOYEE SECTION
     PUNCH_IN: `${FULL_API_PATH}/attendance/punch-in`,
     PUNCH_OUT: `${FULL_API_PATH}/attendance/punch-out`,
+    TODAY: `${FULL_API_PATH}/attendance/today`,
     PUNCH_OUT_REQUEST: `${FULL_API_PATH}/attendance/punch-out/request`,
+    MY_PUNCH_OUT_REQUESTS: `${FULL_API_PATH}/attendance/my-punchout-requests`,
     MY_ATTENDANCE: `${FULL_API_PATH}/attendance/my-attendance`,
+    MY_CALENDAR: `${FULL_API_PATH}/attendance/my-calendar`,
     LEAVE_REQUEST: `${FULL_API_PATH}/attendance/leave-request`,
+    MY_LEAVE_REQUESTS: `${FULL_API_PATH}/attendance/my-leave-requests`,
+    LEAVE_BALANCE: `${FULL_API_PATH}/attendance/leave-balance`,
     MY_DASHBOARD: `${FULL_API_PATH}/attendance/my-dashboard`,
     HOLIDAYS: `${FULL_API_PATH}/attendance/holidays`,
     // Get specific leave status
     GET_LEAVE_DETAILS: (id) => `${FULL_API_PATH}/attendance/leave-request/${id}`,
+    CANCEL_LEAVE: (id) => `${FULL_API_PATH}/attendance/leave-request/${id}/cancel`,
 
     // ADMIN SECTION
     ADMIN: {
@@ -42,9 +48,47 @@ export const API_ROUTES = {
       // Action Routes (Approve/Reject)
       PUNCHOUT_ACTION: (id) => `${FULL_API_PATH}/attendance/admin/punchout-requests/action/${id}`,
       LEAVE_ACTION: (id) => `${FULL_API_PATH}/attendance/admin/leave-requests/action/${id}`,
+      LEAVE_PAID_OVERRIDE: (id) => `${FULL_API_PATH}/attendance/admin/leave-requests/${id}/paid`,
+      TEAM_LEAVES: `${FULL_API_PATH}/attendance/admin/team-leaves`,
       // Holiday Management
       MANAGE_HOLIDAY: `${FULL_API_PATH}/attendance/admin/holiday`,
+      HOLIDAYS: `${FULL_API_PATH}/attendance/admin/holidays`,
+      HOLIDAY_BY_ID: (id) => `${FULL_API_PATH}/attendance/admin/holiday/${id}`,
     }
+  },
+
+  PAYROLL: {
+    LIST: `${FULL_API_PATH}/payroll`,
+    MONTHS: `${FULL_API_PATH}/payroll/months`,
+    EMPLOYEE: (employeeId) => `${FULL_API_PATH}/payroll/employee/${employeeId}`,
+    MY_SALARY: `${FULL_API_PATH}/payroll/my-salary`,
+    FINALIZE: `${FULL_API_PATH}/payroll/finalize`,
+    REOPEN: `${FULL_API_PATH}/payroll/reopen`,
+    SETTINGS: `${FULL_API_PATH}/payroll/settings`,
+    SALARY_PROFILE: (employeeId) => `${FULL_API_PATH}/payroll/salary-profile/${employeeId}`,
+    EXTRA_APPROVAL: (attendanceId) => `${FULL_API_PATH}/payroll/extra/${attendanceId}`,
+    PAYMENTS: `${FULL_API_PATH}/payroll/payments`,
+    PAYMENTS_BULK: `${FULL_API_PATH}/payroll/payments/bulk`,
+    PAYMENT: (paymentId) => `${FULL_API_PATH}/payroll/payments/${paymentId}`,
+  },
+
+  COMPANY_DOCUMENTS: {
+    MY_LIST: `${FULL_API_PATH}/company-documents/my`,
+    MY_INFO: `${FULL_API_PATH}/company-documents/my/info`,
+    MY_DOCUMENT: (templateId) => `${FULL_API_PATH}/company-documents/my/${templateId}`,
+    SIGN: (templateId) => `${FULL_API_PATH}/company-documents/my/${templateId}/sign`,
+    TEMPLATES: `${FULL_API_PATH}/company-documents/admin/templates`,
+    TEMPLATE: (templateId) => `${FULL_API_PATH}/company-documents/admin/templates/${templateId}`,
+    PREVIEW: `${FULL_API_PATH}/company-documents/admin/preview`,
+  },
+  EMPLOYEE_PROFILE: {
+    ME: `${FULL_API_PATH}/employee-profile/me`,
+    MY_DOCUMENTS: `${FULL_API_PATH}/employee-profile/me/documents`,
+    BY_ID: (employeeId) => `${FULL_API_PATH}/employee-profile/${employeeId}`,
+    DOCUMENTS: (employeeId) => `${FULL_API_PATH}/employee-profile/${employeeId}/documents`,
+    DOCUMENT_DOWNLOAD: (documentId) => `${FULL_API_PATH}/employee-profile/documents/${documentId}/download`,
+    DOCUMENT_VERIFY: (documentId) => `${FULL_API_PATH}/employee-profile/documents/${documentId}/verify`,
+    DOCUMENT_DELETE: (documentId) => `${FULL_API_PATH}/employee-profile/documents/${documentId}`,
   },
 
   PERMISSION: {
@@ -193,6 +237,33 @@ INVOICE: {
     GET_BY_ID: (id) => `${FULL_API_PATH}/testimonial/get/${id}`,
     UPDATE: (id) => `${FULL_API_PATH}/testimonial/update/${id}`,
     DELETE: (id) => `${FULL_API_PATH}/testimonial/delete/${id}`,
+  },
+
+  // Task module (backend docs/TASKS.md). Admin routes need task.manage.*, "MY" routes only a login.
+  TASK: {
+    ADMIN: {
+      LIST: `${FULL_API_PATH}/task/admin/tasks`,
+      CREATE: `${FULL_API_PATH}/task/admin/tasks`,
+      BULK: `${FULL_API_PATH}/task/admin/tasks/bulk`,
+      SUMMARY: `${FULL_API_PATH}/task/admin/summary`,
+      ASSIGNEES: `${FULL_API_PATH}/task/admin/assignees`,
+      TAGS: `${FULL_API_PATH}/task/admin/tags`,
+      BY_ID: (taskId) => `${FULL_API_PATH}/task/admin/tasks/${taskId}`,
+      STATUS: (taskId) => `${FULL_API_PATH}/task/admin/tasks/${taskId}/status`,
+      REVIEW: (taskId) => `${FULL_API_PATH}/task/admin/tasks/${taskId}/review`,
+      NOTIFY: (taskId) => `${FULL_API_PATH}/task/admin/tasks/${taskId}/notify`,
+      COMMENTS: (taskId) => `${FULL_API_PATH}/task/admin/tasks/${taskId}/comments`,
+      COMMENT: (taskId, commentId) => `${FULL_API_PATH}/task/admin/tasks/${taskId}/comments/${commentId}`,
+    },
+    MY: {
+      LIST: `${FULL_API_PATH}/task/my/tasks`,
+      SUMMARY: `${FULL_API_PATH}/task/my/summary`,
+      BY_ID: (taskId) => `${FULL_API_PATH}/task/my/tasks/${taskId}`,
+      STATUS: (taskId) => `${FULL_API_PATH}/task/my/tasks/${taskId}/status`,
+      SUBTASK: (taskId, subtaskId) => `${FULL_API_PATH}/task/my/tasks/${taskId}/subtasks/${subtaskId}`,
+      COMMENTS: (taskId) => `${FULL_API_PATH}/task/my/tasks/${taskId}/comments`,
+      COMMENT: (taskId, commentId) => `${FULL_API_PATH}/task/my/tasks/${taskId}/comments/${commentId}`,
+    },
   },
 
 NOTIFICATION: {

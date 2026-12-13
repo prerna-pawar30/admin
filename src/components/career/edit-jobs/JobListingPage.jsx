@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import PageHeader from "../../ui/PageHeader";
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CareerService } from '../../../backend/ApiService';
@@ -183,18 +184,18 @@ const JobListingPage = () => {
 
   if (loading)
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50/50">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-[#E68736]"></div>
 
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mt-4">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-4">
           Syncing Career Portal
         </p>
       </div>
     );
 
   return (
-    <div className="min-h-screen bg-slate-50/30 p-4 sm:p-6 lg:p-10">
-      <div className="max-w-5xl mx-auto">
+    <div>
+      <div>
 
         {isEditing && (
           <JobEditorModal
@@ -206,28 +207,12 @@ const JobListingPage = () => {
           />
         )}
 
-        {/* HEADER */}
-        <header className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100 pb-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              Active <span className="text-[#E68736]">Job Postings</span>
-            </h1>
-
-            <p className="text-slate-500 text-xs sm:text-sm mt-1 font-medium">
-              Manage corporate active career listings.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-2 shadow-sm flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Total Positions:
-            </span>
-
-            <span className="text-lg font-black text-[#E68736]">
-              {totalItems}
-            </span>
-          </div>
-        </header>
+        <PageHeader
+          icon={Briefcase}
+          title="Job Listings"
+          badge={`${totalItems} positions`}
+          description="Manage open roles and review applications."
+        />
 
         {/* JOB LIST */}
         <div className="space-y-4">
@@ -240,16 +225,16 @@ const JobListingPage = () => {
 
                 <div className="flex-1">
                   <div className="flex items-center flex-wrap gap-2 mb-2.5">
-                    <span className="px-2 py-0.5 bg-orange-50 border border-orange-100 text-[#E68736] text-[9px] font-bold uppercase rounded-md">
+                    <span className="px-2 py-0.5 bg-orange-50 border border-orange-100 text-[#E68736] text-[11px] font-bold uppercase rounded-md">
                       {job.employmentType?.replace('_', ' ')}
                     </span>
 
-                    <span className="px-2 py-0.5 bg-slate-50 border border-slate-100 text-slate-500 text-[9px] font-bold uppercase rounded-md">
+                    <span className="px-2 py-0.5 bg-slate-50 border border-slate-100 text-slate-500 text-[11px] font-bold uppercase rounded-md">
                       {job.workplaceType}
                     </span>
                   </div>
 
-                  <h3 className="font-bold text-lg sm:text-xl text-slate-800 uppercase">
+                  <h3 className="font-semibold text-base sm:text-lg text-slate-900">
                     {job.title}
                   </h3>
 
@@ -308,7 +293,7 @@ const JobListingPage = () => {
         {/* EMPTY */}
         {jobs.length === 0 && (
           <div className="py-20 text-center bg-white rounded-2xl border border-dashed border-slate-200/80 mt-6">
-            <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">
+            <p className="text-slate-400 font-bold uppercase tracking-wider text-xs">
               No active vacancies posted yet
             </p>
           </div>

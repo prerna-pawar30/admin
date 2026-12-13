@@ -1,149 +1,203 @@
-/* eslint-disable no-unused-vars */
-import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../../store/slices/AuthSlice";
 import {
-  HiOutlineHome,
+  HiOutlineChartPie,
+  HiOutlineViewGrid,
   HiOutlineCube,
   HiOutlineTag,
-  HiOutlineUserGroup,
   HiOutlineCash,
   HiOutlineLogout,
   HiChevronDown,
-  HiOutlineChatAlt,
-  HiOutlineLibrary,
-  HiOutlineKey,
+  HiOutlineChatAlt2,
+  HiOutlineTemplate,
+  HiOutlineShieldCheck,
   HiOutlineCollection,
-  HiOutlineBell,
+  HiOutlineFingerPrint,
   HiOutlineGift,
-  HiOutlineArrowCircleLeft,
-  HiChevronLeft,
-  HiChevronRight,
-  HiX,
-  HiOutlineMicrophone,
+  HiOutlineReceiptRefund,
+  HiOutlineTruck,
+  HiOutlineBriefcase,
+  HiOutlineDocumentText,
+  HiOutlineTicket,
+  HiOutlineUsers,
+  HiOutlineBookOpen,
+  HiOutlineQrcode,
+  HiOutlineInboxIn,
   HiOutlineStar,
+  HiOutlineChevronDoubleLeft,
+  HiOutlineChevronDoubleRight,
+  HiX,
+  HiOutlineClipboardCheck,
 } from "react-icons/hi";
 
-// ─── Injected styles (no external CSS file needed) ───────────────────────────
-const styles = `
-  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+/**
+ * Navigation config. Each item is visible when `show(ctx)` returns true.
+ * Groups render as a collapsible section; their children use the same `show`.
+ * Permission strings are unchanged from the previous sidebar.
+ */
+const NAV_SECTIONS = [
+  {
+    label: "Overview",
+    items: [
+      { to: "/", label: "Analysis", icon: HiOutlineChartPie, end: true, show: (c) => c.has("admin.dashboar.access") },
+      { to: "/workforce/dashboard", label: "My Dashboard", icon: HiOutlineViewGrid },
+    ],
+  },
+  {
+    label: "My Workspace",
+    items: [
+      { to: "/workforce/portal", label: "My Attendance", icon: HiOutlineFingerPrint },
+      { to: "/workforce/my-tasks", label: "My Tasks", icon: HiOutlineClipboardCheck },
+      { to: "/workforce/my-salary", label: "My Salary", icon: HiOutlineCash },
+      { to: "/workforce/company-documents", label: "Company Documents", icon: HiOutlineDocumentText },
+    ],
+  },
+  {
+    label: "Administration",
+    items: [
+      {
+        id: "admin",
+        label: "Admin Control",
+        icon: HiOutlineShieldCheck,
+        show: (c) =>
+          c.any([
+            "auth.account.create",
+            "system.permission.read",
+            "employee.listing.read",
+            "payroll.salary.read",
+            "attendance.holiday.manage",
+            "attendance.team.read",
+            "task.manage.read",
+          ]),
+        children: [
+          { to: "/workforce/employees", label: "Employee List", end: true, show: (c) => c.has("employee.listing.read") },
+          { to: "/workforce/employees/create", label: "Create Employee", show: (c) => c.has("auth.account.create") },
+          { to: "/workforce/permissions", label: "Permissions", show: (c) => c.has("system.permission.read") },
+          { to: "/workforce/logs", label: "Attendance & Leaves", show: (c) => c.isAdmin },
+          { to: "/workforce/team-leaves", label: "Team Leave Calendar", show: (c) => c.has("attendance.team.read") },
+          { to: "/workforce/holidays", label: "Holidays", show: (c) => c.has("attendance.holiday.manage") },
+          { to: "/workforce/payroll", label: "Payroll", show: (c) => c.has("payroll.salary.read") },
+          { to: "/workforce/tasks-assign", label: "Task Management", show: (c) => c.has("task.manage.read") },
+          { to: "/account/change-password", label: "Change Password" },
+        ],
+      },
+    ],
+  },
+  {
+    label: "Catalog",
+    items: [
+      {
+        id: "product",
+        label: "Inventory",
+        icon: HiOutlineCube,
+        show: (c) =>
+          c.any([
+            "product.listing.read",
+            "inventory.stock.read",
+            "product.listing.create",
+            "product.listing.update",
+            "inventory.stock.update",
+            "product.listing.delete",
+          ]),
+        children: [
+          { to: "/catalog/products/add", label: "Add Product", show: (c) => c.has("product.listing.create") },
+          { to: "/catalog/products", label: "Product List", end: true, show: (c) => c.any(["product.listing.read", "product.listing.delete"]) },
+          { to: "/catalog/products/stock", label: "Stock Control", show: (c) => c.has("inventory.stock.update") },
+        ],
+      },
+      {
+        id: "brand",
+        label: "Brands",
+        icon: HiOutlineTag,
+        show: (c) => c.any(["product.brand.read", "product.brand.create"]),
+        children: [
+          { to: "/catalog/brands/add", label: "Add Brand", show: (c) => c.has("product.brand.create") },
+          { to: "/catalog/brands", label: "Brand List", end: true },
+        ],
+      },
+      {
+        id: "category",
+        label: "Categories",
+        icon: HiOutlineCollection,
+        show: (c) => c.any(["product.category.read", "product.category.create"]),
+        children: [
+          { to: "/catalog/categories/add", label: "Add Category", show: (c) => c.has("product.category.create") },
+          { to: "/catalog/categories", label: "Category List", end: true },
+        ],
+      },
+      { to: "/catalog/best-selling", label: "Best Selling", icon: HiOutlineGift },
+    ],
+  },
+  {
+    label: "Content",
+    items: [
+      {
+        id: "ui",
+        label: "Website Content",
+        icon: HiOutlineTemplate,
+        show: (c) => c.any(["marketing.banner.read", "cms.blog.read", "cms.blog.create", "cms.video.create", "cms.video.read"]),
+        children: [
+          { to: "/marketing/banners/add", label: "Add Banner", show: (c) => c.has("marketing.banner.create") },
+          { to: "/marketing/banners", label: "Banner List", end: true, show: (c) => c.has("marketing.banner.read") },
+          { to: "/marketing/videos/add", label: "Add Video", show: (c) => c.has("cms.video.create") },
+          { to: "/marketing/videos", label: "Video List", end: true, show: (c) => c.has("cms.video.read") },
+          { to: "/catalog/blogs/add-blog", label: "Add Blog", show: (c) => c.has("cms.blog.create") },
+          { to: "/catalog/blogs", label: "Blog List", end: true, show: (c) => c.has("cms.blog.read") },
+        ],
+      },
+      { to: "/crm/reviews", label: "Product Reviews", icon: HiOutlineChatAlt2, show: (c) => c.has("crm.review.read") },
+      { to: "/crm/testimonials", label: "Testimonials", icon: HiOutlineStar },
+      {
+        id: "career",
+        label: "Careers",
+        icon: HiOutlineBriefcase,
+        show: (c) => c.any(["hr.career.read", "hr.career.create"]),
+        children: [
+          { to: "/catalog/career", label: "Add Job", end: true, show: (c) => c.has("hr.career.create") },
+          { to: "/catalog/career/jobs", label: "Job Listings", show: (c) => c.has("hr.career.read") },
+        ],
+      },
+    ],
+  },
+  {
+    label: "Sales",
+    items: [
+      { to: "/sales/tracking", label: "Order Tracking", icon: HiOutlineTruck, show: (c) => c.has("sales.order.read") },
+      { to: "/sales/returns", label: "Return Requests", icon: HiOutlineReceiptRefund, show: (c) => c.has("sales.order.read") },
+      {
+        id: "billing",
+        label: "Billing",
+        icon: HiOutlineDocumentText,
+        show: (c) => c.any(["sales.invoice.read", "sales.invoice.generate"]),
+        children: [
+          { to: "/sales/create-invoice", label: "Create Invoice", show: (c) => c.has("sales.invoice.generate") },
+          { to: "/sales/invoice-list", label: "Invoice List", show: (c) => c.has("sales.invoice.read") },
+        ],
+      },
+      { to: "/sales/coupons", label: "Coupons", icon: HiOutlineTicket, show: (c) => c.any(["marketing.coupon.read", "marketing.coupon.create"]) },
+    ],
+  },
+  {
+    label: "Customers",
+    items: [
+      { to: "/crm/customers", label: "Customers", icon: HiOutlineUsers, show: (c) => c.has("crm.customers.read") },
+      { to: "/crm/contacts", label: "Library Contact", icon: HiOutlineBookOpen, show: (c) => c.has("media.library.read") },
+      { to: "/crm/scanbridge", label: "ScanBridge Requests", icon: HiOutlineQrcode, show: (c) => c.has("library.scanbridge.read") },
+      { to: "/crm/inquiries", label: "Inquiries", icon: HiOutlineInboxIn, show: (c) => c.has("crm.inquiries.read") },
+    ],
+  },
+];
 
-  .sidebar-root * { font-family: 'Plus Jakarta Sans', sans-serif; }
+const visible = (node, ctx) => (node.show ? node.show(ctx) : true);
 
-  /* scrollbar */
-  .sidebar-nav::-webkit-scrollbar { width: 3px; }
-  .sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-nav::-webkit-scrollbar-thumb { background: #E68736; border-radius: 10px; }
-
-  /* Smooth dropdown slide */
-  @keyframes slideDown {
-    from { opacity: 0; transform: translateY(-6px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  .dropdown-enter { animation: slideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-  /* active indicator pill */
-  @keyframes pipIn {
-    from { transform: scaleY(0); }
-    to   { transform: scaleY(1); }
-  }
-
-  /* icon bounce on hover */
-  .nav-icon { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
-  .nav-link-item:hover .nav-icon { transform: scale(1.2) rotate(-4deg); }
-
-  /* glow on active */
-  .nav-link-active { position: relative; }
-  .nav-link-active::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 10px;
-    background: #E68736;
-    opacity: 0.15;
-    filter: blur(8px);
-    z-index: -1;
-  }
-
-  /* section label fade */
-  @keyframes fadeSlideUp {
-    from { opacity: 0; transform: translateY(4px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  .section-label { animation: fadeSlideUp 0.3s ease forwards; }
-
-  /* tooltip for collapsed state */
-  .tooltip-wrapper { position: relative; }
-  .tooltip-wrapper .tooltip-text {
-    position: absolute;
-    left: calc(100% + 12px);
-    top: 50%;
-    transform: translateY(-50%);
-    background: #1a1a1a;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 5px 10px;
-    border-radius: 6px;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-    z-index: 9999;
-    letter-spacing: 0.03em;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-  }
-  .tooltip-wrapper .tooltip-text::before {
-    content: '';
-    position: absolute;
-    right: 100%;
-    top: 50%;
-    transform: translateY(-50%);
-    border: 5px solid transparent;
-    border-right-color: #1a1a1a;
-  }
-  .tooltip-wrapper:hover .tooltip-text { opacity: 1; }
-
-  /* logout shimmer */
-  @keyframes shimmer {
-    0%   { background-position: -200% center; }
-    100% { background-position: 200% center; }
-  }
-  .logout-btn {
-    background-size: 200% auto;
-    transition: all 0.3s ease;
-  }
-  .logout-btn:hover {
-    background-image: linear-gradient(90deg, #dc2626 0%, #ef4444 50%, #dc2626 100%);
-    background-size: 200% auto;
-    animation: shimmer 1.5s linear infinite;
-    color: #fff !important;
-  }
-
-  /* collapse button spin */
-  .collapse-btn svg { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
-
-  /* mobile overlay fade */
-  @keyframes overlayIn {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-  }
-  .mobile-overlay { animation: overlayIn 0.25s ease forwards; }
-
-  /* sidebar slide-in on mobile */
-  @keyframes sidebarSlideIn {
-    from { transform: translateX(-100%); opacity: 0.6; }
-    to   { transform: translateX(0); opacity: 1; }
-  }
-
-  /* brand dot pulse */
-  @keyframes pulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50%       { transform: scale(1.4); opacity: 0.7; }
-  }
-  .status-dot { animation: pulse 2.4s ease-in-out infinite; }
-`;
+/** True when `pathname` is the link itself (exact) or, for non-`end` links, a sub-route of it. */
+const matches = (pathname, to, end) => {
+  if (to === "/") return pathname === "/";
+  if (end) return pathname === to;
+  return pathname === to || pathname.startsWith(`${to}/`);
+};
 
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
   const { user } = useSelector((state) => state.auth);
@@ -152,411 +206,290 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const [openDropdown, setOpenDropdown] = useState(null);
+  const { pathname } = useLocation();
 
-  const hasPermission = (perm) => isAdmin || user?.permissions?.includes(perm);
-  const hasAnyPermission = (perms) => isAdmin || perms.some((p) => user?.permissions?.includes(p));
+  const ctx = useMemo(() => {
+    const perms = user?.permissions || [];
+    return {
+      isAdmin,
+      has: (p) => isAdmin || perms.includes(p),
+      any: (ps) => isAdmin || ps.some((p) => perms.includes(p)),
+    };
+  }, [isAdmin, user?.permissions]);
 
-  const toggleDropdown = (name) => {
-    if (collapsed) setCollapsed(false);
-    setOpenDropdown(openDropdown === name ? null : name);
+  // Filter config down to what this user can see; drop empty groups/sections.
+  const sections = useMemo(
+    () =>
+      NAV_SECTIONS.map((section) => ({
+        ...section,
+        items: section.items
+          .filter((item) => visible(item, ctx))
+          .map((item) => (item.children ? { ...item, children: item.children.filter((ch) => visible(ch, ctx)) } : item))
+          .filter((item) => !item.children || item.children.length > 0),
+      })).filter((section) => section.items.length > 0),
+    [ctx]
+  );
+
+  // The group that owns the current route (used for auto-open + highlighting).
+  const activeGroupId = useMemo(() => {
+    for (const s of sections)
+      for (const item of s.items)
+        if (item.children?.some((ch) => matches(pathname, ch.to, ch.end))) return item.id;
+    return null;
+  }, [sections, pathname]);
+
+  const [openGroup, setOpenGroup] = useState(activeGroupId);
+  useEffect(() => {
+    if (activeGroupId) setOpenGroup(activeGroupId);
+  }, [activeGroupId]);
+
+  // Collapsed-mode tooltip, rendered as fixed so the scrolling nav can't clip it.
+  const [tip, setTip] = useState(null);
+  const showTip = (e, label) => {
+    if (!collapsed) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setTip({ label, top: r.top + r.height / 2, left: r.right + 10 });
+  };
+  const hideTip = () => setTip(null);
+  useEffect(() => {
+    if (!collapsed) setTip(null);
+  }, [collapsed]);
+
+  const closeMobile = () => setMobileOpen?.(false);
+
+  const toggleGroup = (id) => {
+    if (collapsed) {
+      setCollapsed(false);
+      setOpenGroup(id);
+      return;
+    }
+    setOpenGroup((cur) => (cur === id ? null : id));
   };
 
   const handleLogout = () => {
     dispatch(logout());
-    if (setMobileOpen) setMobileOpen(false);
+    closeMobile();
     navigate("/login", { replace: true });
   };
 
-  // ── Link class factories ────────────────────────────────────────────────────
+  // On mobile the drawer is always full width, regardless of desktop collapse state.
+  const isCollapsed = collapsed && !mobileOpen;
+
+  const itemBase =
+    "group relative flex w-full items-center gap-3 rounded-xl text-[13.5px] font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-brand-300";
+  const itemPad = isCollapsed ? "h-10 justify-center px-0" : "h-10 px-3";
+
   const linkClass = ({ isActive }) =>
     [
-      "nav-link-item tooltip-wrapper",
-      "flex items-center gap-3 px-3.5 py-2.5 rounded-[10px] text-[13px] font-semibold",
-      "transition-all duration-200 relative group",
+      itemBase,
+      itemPad,
       isActive
-        ? "nav-link-active bg-[#E68736] text-white shadow-[0_4px_14px_rgba(230,135,54,0.45)]"
-        : "text-gray-600 hover:bg-[#E68736]/10 hover:text-[#E68736]",
+        ? "bg-brand-50 text-brand-700 font-semibold"
+        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
     ].join(" ");
 
   const subLinkClass = ({ isActive }) =>
     [
-      "flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12.5px] font-medium",
-      "transition-all duration-150 relative",
+      "relative flex h-9 items-center rounded-lg pl-3 pr-2 text-[13px] transition-colors duration-150",
       isActive
-        ? "text-[#E68736] font-bold bg-gradient-to-r from-orange-50 to-transparent pl-3 border-l-2 border-[#E68736]"
-        : "text-gray-500 hover:text-[#E68736] hover:bg-orange-50/70 hover:pl-4",
+        ? "bg-brand-50 font-semibold text-brand-700 before:absolute before:-left-[13px] before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-brand-500"
+        : "text-slate-500 hover:bg-slate-100 hover:text-slate-900",
     ].join(" ");
 
-  const dropdownBtnBase =
-    "w-full flex items-center justify-between px-3.5 py-2.5 rounded-[10px] text-[13px] font-semibold transition-all duration-200 group";
+  const iconClass = (active) =>
+    `h-[19px] w-[19px] shrink-0 transition-colors ${active ? "text-brand-600" : "text-slate-400 group-hover:text-slate-600"}`;
 
-  const dropdownBtnClass = (name) =>
-    [
-      dropdownBtnBase,
-      openDropdown === name
-        ? "bg-[#E68736]/10 text-[#E68736]"
-        : "text-gray-600 hover:bg-[#E68736]/10 hover:text-[#E68736]",
-    ].join(" ");
-
-  // ── Dropdown wrapper ────────────────────────────────────────────────────────
-  const Dropdown = ({ name, icon: Icon, label, children }) => (
-    <div className="space-y-0.5">
-      <button onClick={() => toggleDropdown(name)} className={dropdownBtnClass(name)}>
-        <span className="flex items-center gap-3">
-          <Icon
-            className={[
-              "nav-icon text-[18px] flex-shrink-0 transition-colors",
-              openDropdown === name ? "text-[#E68736]" : "text-gray-400 group-hover:text-[#E68736]",
-            ].join(" ")}
-          />
-          {!collapsed && <span>{label}</span>}
-        </span>
-        {!collapsed && (
-          <HiChevronDown
-            className={[
-              "text-[15px] transition-transform duration-300",
-              openDropdown === name ? "rotate-180 text-[#E68736]" : "text-gray-400",
-            ].join(" ")}
-          />
-        )}
-      </button>
-
-      {openDropdown === name && !collapsed && (
-        <div className="dropdown-enter ml-5 pl-3.5 border-l-2 border-orange-200/70 flex flex-col gap-0.5 py-1.5 mr-1">
-          {children}
-        </div>
-      )}
-    </div>
-  );
-
-  // ── Collapsed tooltip ───────────────────────────────────────────────────────
-  const CollapseTooltip = ({ label }) =>
-    collapsed ? <span className="tooltip-text">{label}</span> : null;
+  const initials = (() => {
+    const f = user?.firstName?.[0] || "";
+    const l = user?.lastName?.[0] || "";
+    return (f + l).toUpperCase() || user?.email?.[0]?.toUpperCase() || "U";
+  })();
+  const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.email || "User";
 
   return (
     <>
-      <style>{styles}</style>
+      {/* Mobile overlay */}
+      <div
+        className={`fixed inset-0 z-[145] bg-slate-900/40 backdrop-blur-[2px] transition-opacity duration-200 lg:hidden ${
+          mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+        onClick={closeMobile}
+        aria-hidden
+      />
 
-      {/* MOBILE OVERLAY */}
-      {mobileOpen && (
-        <div
-          className="mobile-overlay fixed inset-0 bg-black/40 backdrop-blur-[3px] z-[145] md:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
-
-      {/* SIDEBAR */}
       <aside
         className={[
-          "sidebar-root fixed left-0 top-20 z-[150] flex flex-col",
-          "h-[calc(100vh-5rem)] border-r border-orange-100/60",
-          "bg-gradient-to-b from-[#FDF0E8] via-[#F7E6DC] to-[#F2DDD0]",
-          "shadow-[4px_0_24px_rgba(230,135,54,0.1)]",
-          "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-          collapsed ? "w-[72px]" : "w-72 max-w-[85vw]",
-          mobileOpen ? "translate-x-0" : "-translate-x-full",
-          "md:translate-x-0",
+          "fixed bottom-0 left-0 z-[150] flex flex-col border-r border-slate-200/80 bg-white",
+          "top-0 lg:top-[var(--app-header-h)]",
+          "transition-[width,transform] duration-[280ms] ease-[cubic-bezier(0.2,0.9,0.2,1)]",
+          mobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full",
+          "lg:translate-x-0 lg:shadow-none",
+          isCollapsed ? "w-[var(--app-sidebar-w-collapsed)]" : "w-[min(var(--app-sidebar-w),85vw)]",
         ].join(" ")}
+        aria-label="Main navigation"
       >
-        {/* ── Header ── */}
-        <div
-          className={[
-            "flex flex-shrink-0 items-center border-b border-orange-100/80 px-4 py-4",
-            collapsed ? "justify-center" : "justify-between",
-          ].join(" ")}
-        >
-          {!collapsed && (
-            <div className="flex items-center gap-2.5">
-              {/* Avatar / Brand dot */}
-              <div className="relative">
-                <div className="w-9 h-9 rounded-xl bg-[#E68736] flex items-center justify-center shadow-[0_3px_10px_rgba(230,135,54,0.5)]">
-                  <span className="text-white font-black text-[15px]">
-                    {isAdmin ? "A" : "E"}
-                  </span>
-                </div>
-                <span className="status-dot absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-400 border-2 border-[#F7E6DC] rounded-full" />
-              </div>
-              <div>
-                <p className="font-black text-[15px] text-gray-800 tracking-tight leading-none">
-                  {isAdmin ? "ADMIN" : "EMPLOYEE"}
-                </p>
-                <p className="text-[10px] text-gray-400 font-medium mt-0.5 tracking-wide">
-                  {isAdmin ? "Full Access" : "Limited Access"}
-                </p>
-              </div>
+        {/* Mobile drawer head */}
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-4 lg:hidden">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-sm font-bold text-white">
+              {initials}
             </div>
-          )}
-
-          {/* Collapse toggle — desktop */}
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900">{displayName}</p>
+              <p className="text-xs text-slate-500">{isAdmin ? "Administrator" : "Employee"}</p>
+            </div>
+          </div>
           <button
-            onClick={() => setCollapsed(!collapsed)}
-            className={[
-              "collapse-btn hidden md:flex items-center justify-center",
-              "w-8 h-8 rounded-xl bg-white/80 shadow-sm border border-orange-100",
-              "hover:border-[#E68736] hover:text-[#E68736] hover:shadow-[0_0_0_3px_rgba(230,135,54,0.15)]",
-              "transition-all duration-200",
-              collapsed ? "mx-auto" : "",
-            ].join(" ")}
+            type="button"
+            onClick={closeMobile}
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+            aria-label="Close menu"
           >
-            {collapsed ? (
-              <HiChevronRight className="text-[15px] text-gray-500" />
-            ) : (
-              <HiChevronLeft className="text-[15px] text-gray-500" />
-            )}
-          </button>
-
-          {/* Close — mobile */}
-          <button
-            onClick={() => setMobileOpen(false)}
-            className="md:hidden flex items-center justify-center w-8 h-8 rounded-xl hover:bg-orange-100/60 transition-colors"
-          >
-            <HiX className="text-lg text-gray-500" />
+            <HiX className="h-5 w-5" />
           </button>
         </div>
 
-        {/* ── Nav ── */}
-        <nav className="sidebar-nav flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-0.5 pb-10">
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-3" onScroll={hideTip}>
+          {sections.map((section, si) => (
+            <div key={section.label} className={si > 0 ? "mt-5" : ""}>
+              {isCollapsed ? (
+                si > 0 && <div className="mx-auto mb-3 h-px w-6 bg-slate-200" />
+              ) : (
+                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {section.label}
+                </p>
+              )}
 
-          {/* Analysis */}
-          {hasPermission("admin.dashboar.access") && (
-            <NavLink to="/" className={linkClass} onClick={() => setMobileOpen(false)}>
-              <HiOutlineHome className="nav-icon text-[18px] flex-shrink-0" />
-              {!collapsed && <span>Analysis</span>}
-              <CollapseTooltip label="Analysis" />
-            </NavLink>
-          )}
+              <ul className="space-y-0.5">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
 
-          {/* My Dashboard */}
-          <NavLink to="/workforce/dashboard" className={linkClass} onClick={() => setMobileOpen(false)}>
-            <HiOutlineUserGroup className="nav-icon text-[18px] flex-shrink-0" />
-            {!collapsed && <span>My Dashboard</span>}
-            <CollapseTooltip label="My Dashboard" />
-          </NavLink>
+                  if (!item.children) {
+                    return (
+                      <li key={item.to}>
+                        <NavLink
+                          to={item.to}
+                          end={item.end}
+                          className={linkClass}
+                          onClick={closeMobile}
+                          onMouseEnter={(e) => showTip(e, item.label)}
+                          onMouseLeave={hideTip}
+                          aria-label={isCollapsed ? item.label : undefined}
+                        >
+                          {({ isActive }) => (
+                            <>
+                              <Icon className={iconClass(isActive)} />
+                              {!isCollapsed && <span className="truncate">{item.label}</span>}
+                            </>
+                          )}
+                        </NavLink>
+                      </li>
+                    );
+                  }
 
-          {/* Admin Control */}
-          {hasAnyPermission(["auth.account.create", "system.permission.read", "employee.listing.read"]) && (
-            <Dropdown name="admin" icon={HiOutlineKey} label="Admin Control">
-              {hasPermission("employee.listing.read") && <NavLink to="/workforce/employees" className={subLinkClass} onClick={() => setMobileOpen(false)}>Employee List</NavLink>}
-              {hasPermission("auth.account.create") && <NavLink to="/workforce/employees/create" className={subLinkClass} onClick={() => setMobileOpen(false)}>Create Employee</NavLink>}
-              <NavLink to="/account/change-password" className={subLinkClass} onClick={() => setMobileOpen(false)}>Change Password</NavLink>
-              {hasPermission("system.permission.read") && <NavLink to="/workforce/permissions" className={subLinkClass} onClick={() => setMobileOpen(false)}>Permissions</NavLink>}
-              <NavLink to="/workforce/logs" className={subLinkClass} onClick={() => setMobileOpen(false)}>Attendance & Leaves</NavLink>
-            </Dropdown>
-          )}
+                  const isOpen = openGroup === item.id && !isCollapsed;
+                  const groupActive = activeGroupId === item.id;
 
-          {/* My Attendance */}
-          <NavLink to="/workforce/portal" className={linkClass} onClick={() => setMobileOpen(false)}>
-            <HiOutlineBell className="nav-icon text-[18px] flex-shrink-0" />
-            {!collapsed && <span>My Attendance</span>}
-            <CollapseTooltip label="My Attendance" />
-          </NavLink>
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(item.id)}
+                        onMouseEnter={(e) => showTip(e, item.label)}
+                        onMouseLeave={hideTip}
+                        aria-expanded={isOpen}
+                        aria-label={isCollapsed ? item.label : undefined}
+                        className={[
+                          itemBase,
+                          itemPad,
+                          groupActive
+                            ? isCollapsed
+                              ? "bg-brand-50 text-brand-700"
+                              : "text-slate-900 font-semibold"
+                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                        ].join(" ")}
+                      >
+                        <Icon className={iconClass(groupActive)} />
+                        {!isCollapsed && (
+                          <>
+                            <span className="flex-1 truncate text-left">{item.label}</span>
+                            <HiChevronDown
+                              className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                            />
+                          </>
+                        )}
+                      </button>
 
-          {/* Frontend UI */}
-          {hasAnyPermission(["marketing.banner.read","cms.blog.read","cms.blog.create","cms.video.create",   "cms.video.read"]) && (
-            <Dropdown name="ui" icon={HiOutlineLibrary} label="Frontend UI">
-              {hasPermission("marketing.banner.create") && <NavLink to="/marketing/banners/add" className={subLinkClass} onClick={() => setMobileOpen(false)}>Add Banner</NavLink>}
-              {hasPermission("marketing.banner.read") && <NavLink to="/marketing/banners" className={subLinkClass} onClick={() => setMobileOpen(false)}>Banner List</NavLink>}
-              {hasPermission("cms.video.create") && <NavLink to="/marketing/videos/add" className={subLinkClass} onClick={() => setMobileOpen(false)}>Add Video</NavLink>}
-              {hasPermission("cms.video.read") && <NavLink to="/marketing/videos" className={subLinkClass} onClick={() => setMobileOpen(false)}>Video List</NavLink>}
-              {hasPermission("cms.blog.read") && <NavLink to="/catalog/blogs" className={subLinkClass} onClick={() => setMobileOpen(false)}>Blog List</NavLink>}
-              {hasPermission("cms.blog.create") && <NavLink to="/catalog/blogs/add-blog" className={subLinkClass} onClick={() => setMobileOpen(false)}>Add Blog</NavLink>}
-            </Dropdown>
-          )}
-
-          {/* Inventory */}
-         {/* Inventory */}
-{(
-  hasPermission("product.listing.read") ||
-  hasPermission("inventory.stock.read") ||
-  hasPermission("product.listing.create") ||
-  hasPermission("product.listing.update") ||
-  hasPermission("inventory.stock.update") ||
-  hasPermission("product.listing.delete")
-) && (
-  <Dropdown
-    name="product"
-    icon={HiOutlineCube}
-    label="Inventory"
-  >
-    {hasPermission("product.listing.create") && (
-      <NavLink
-        to="/catalog/products/add"
-        className={subLinkClass}
-        onClick={() => setMobileOpen(false)}
-      >
-        Add Product
-      </NavLink>
-    )}
-
-    {(hasPermission("product.listing.read") ||
-      hasPermission("product.listing.delete")) && (
-      <NavLink
-        to="/catalog/products"
-        className={subLinkClass}
-        onClick={() => setMobileOpen(false)}
-      >
-        Product List
-      </NavLink>
-    )}
-
-    {hasPermission("inventory.stock.update") && (
-      <NavLink
-        to="/catalog/products/stock"
-        className={subLinkClass}
-        onClick={() => setMobileOpen(false)}
-      >
-        Stock Control
-      </NavLink>
-    )}
-  </Dropdown>
-)}
-
-          {/* Brand */}
-          {hasPermission("product.brand.read", "product.brand.create") && (
-            <Dropdown name="brand" icon={HiOutlineTag} label="Brand">
-              {hasPermission("product.brand.create") && <NavLink to="/catalog/brands/add" className={subLinkClass} onClick={() => setMobileOpen(false)}>Add Brand</NavLink>}
-              <NavLink to="/catalog/brands" className={subLinkClass} onClick={() => setMobileOpen(false)}>Brand List</NavLink>
-            </Dropdown>
-          )}
-
-          {/* Category */}
-          {hasPermission("product.category.read", "product.category.create") && (
-            <Dropdown name="category" icon={HiOutlineCollection} label="Category">
-              {hasPermission("product.category.create") && <NavLink to="/catalog/categories/add" className={subLinkClass} onClick={() => setMobileOpen(false)}>Add Category</NavLink>}
-              <NavLink to="/catalog/categories" className={subLinkClass} onClick={() => setMobileOpen(false)}>Category List</NavLink>
-            </Dropdown>
-          )}
-
-          {/* Product Reviews */}
-          {hasPermission("crm.review.read") && (
-            <NavLink to="/crm/reviews" className={linkClass} onClick={() => setMobileOpen(false)}>
-              <HiOutlineChatAlt className="nav-icon text-[18px] flex-shrink-0" />
-              {!collapsed && <span>Product Reviews</span>}
-              <CollapseTooltip label="Product Reviews" />
-            </NavLink>
-          )}
-
-          {/* Testimonials */}
-          <NavLink to="/crm/testimonials" className={linkClass} onClick={() => setMobileOpen(false)}>
-            <HiOutlineStar className="nav-icon text-[18px] flex-shrink-0" />
-            {!collapsed && <span>Testimonials</span>}
-            <CollapseTooltip label="Testimonials" />
-          </NavLink>
-
-          {/* ── Section Label ── */}
-          {!collapsed && (
-            <div className="section-label pt-5 pb-2 px-3 flex items-center gap-2">
-              <div className="h-px flex-1 bg-gradient-to-r from-orange-200/60 to-transparent" />
-              <span className="text-[9.5px] font-bold text-gray-400 uppercase tracking-[0.12em]">
-                Sales & Support
-              </span>
-              <div className="h-px flex-1 bg-gradient-to-l from-orange-200/60 to-transparent" />
+                      <div
+                        className={`grid transition-[grid-template-rows] duration-200 ease-out ${
+                          isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <ul className="relative my-1 ml-[21px] space-y-0.5 border-l border-slate-200 pl-3">
+                            {item.children.map((ch) => (
+                              <li key={ch.to}>
+                                <NavLink to={ch.to} end={ch.end} className={subLinkClass} onClick={closeMobile} tabIndex={isOpen ? 0 : -1}>
+                                  <span className="truncate">{ch.label}</span>
+                                </NavLink>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-          )}
-          {collapsed && <div className="my-2 mx-3 h-px bg-orange-200/50 rounded-full" />}
-
-          {/* Order Tracking */}
-          {hasPermission("sales.order.read") && (
-            <NavLink to="/sales/tracking" className={linkClass} onClick={() => setMobileOpen(false)}>
-              <HiOutlineCash className="nav-icon text-[18px] flex-shrink-0" />
-              {!collapsed && <span>Order Tracking</span>}
-              <CollapseTooltip label="Order Tracking" />
-            </NavLink>
-          )}
-
-          {/* Return Requests */}
-          {hasPermission("sales.order.read") && (
-            <NavLink to="/sales/returns" className={linkClass} onClick={() => setMobileOpen(false)}>
-              <HiOutlineArrowCircleLeft className="nav-icon text-[18px] flex-shrink-0" />
-              {!collapsed && <span>Return Requests</span>}
-              <CollapseTooltip label="Return Requests" />
-            </NavLink>
-          )}
-
-          {/* Career Management */}
-          {hasAnyPermission(["hr.career.read", "hr.career.create"]) && (
-            <Dropdown name="career" icon={HiOutlineUserGroup} label="Career Management">
-              {hasPermission("hr.career.create") && <NavLink to="/catalog/career" className={subLinkClass} onClick={() => setMobileOpen(false)}>Add Job</NavLink>}
-              {hasPermission("hr.career.read") && <NavLink to="/catalog/career/jobs" className={subLinkClass} onClick={() => setMobileOpen(false)}>Job Listings</NavLink>}
-            </Dropdown>
-          )}
-
-          {/* Best Selling */}
-          <NavLink to="/catalog/best-selling" className={linkClass} onClick={() => setMobileOpen(false)}>
-            <HiOutlineGift className="nav-icon text-[18px] flex-shrink-0" />
-            {!collapsed && <span>Best Selling</span>}
-            <CollapseTooltip label="Best Selling" />
-          </NavLink>
-
-          {/* Billing */}
-          {hasAnyPermission(["sales.invoice.read", "sales.invoice.generate"]) && (
-            <Dropdown name="billing" icon={HiOutlineCash} label="Billing">
-              {hasPermission("sales.invoice.generate") && <NavLink to="/sales/create-invoice" className={subLinkClass} onClick={() => setMobileOpen(false)}>Create Invoice</NavLink>}
-              {hasPermission("sales.invoice.read") && <NavLink to="/sales/invoice-list" className={subLinkClass} onClick={() => setMobileOpen(false)}>Invoice List</NavLink>}
-            </Dropdown>
-          )}
-
-          {/* Marketing */}
-          {hasPermission("marketing.coupon.read", "marketing.coupon.create") && (
-            <Dropdown name="marketing" icon={HiOutlineTag} label="Marketing">
-              <NavLink to="/sales/coupons" className={subLinkClass} onClick={() => setMobileOpen(false)}>Coupon Manager</NavLink>
-            </Dropdown>
-          )}
-
-          {/* Customer / Support */}
-          {hasAnyPermission(["crm.customers.read", "media.library.read", "crm.inquiries.read", "library.scanbridge.read"]) && (
-            <>
-              {hasPermission("crm.customers.read") && (
-                <NavLink to="/crm/customers" className={linkClass} onClick={() => setMobileOpen(false)}>
-                  <HiOutlineUserGroup className="nav-icon text-[18px] flex-shrink-0" />
-                  {!collapsed && <span>Customers</span>}
-                  <CollapseTooltip label="Customers" />
-                </NavLink>
-              )}
-              {hasPermission("media.library.read") && (
-                <NavLink to="/crm/contacts" className={linkClass} onClick={() => setMobileOpen(false)}>
-                  <HiOutlineChatAlt className="nav-icon text-[18px] flex-shrink-0" />
-                  {!collapsed && <span>Library Contact</span>}
-                  <CollapseTooltip label="Library Contact" />
-                </NavLink>
-              )}
-              {hasPermission("library.scanbridge.read") && (
-                <NavLink to="/crm/scanbridge" className={linkClass} onClick={() => setMobileOpen(false)}>
-                  <HiOutlineMicrophone className="nav-icon text-[18px] flex-shrink-0" />
-                  {!collapsed && <span>ScanBridge Requests</span>}
-                  <CollapseTooltip label="ScanBridge" />
-                </NavLink>
-              )}
-              {hasPermission("crm.inquiries.read") && (
-                <NavLink to="/crm/inquiries" className={linkClass} onClick={() => setMobileOpen(false)}>
-                  <HiOutlineBell className="nav-icon text-[18px] flex-shrink-0" />
-                  {!collapsed && <span>Inquiries</span>}
-                  <CollapseTooltip label="Inquiries" />
-                </NavLink>
-              )}
-            </>
-          )}
+          ))}
         </nav>
 
-        {/* ── Footer / Logout ── */}
-        <div className="flex-shrink-0 p-3 border-t border-orange-100/80">
+        {/* Footer */}
+        <div className="shrink-0 space-y-1 border-t border-slate-100 p-3">
           <button
+            type="button"
             onClick={handleLogout}
-            className={[
-              "logout-btn flex items-center gap-3 w-full px-3.5 py-2.5 rounded-[10px]",
-              "text-[13px] font-bold text-red-500 bg-red-50/80",
-              "border border-red-100 shadow-sm",
-              "transition-all duration-300",
-              collapsed ? "justify-center" : "",
-            ].join(" ")}
+            onMouseEnter={(e) => showTip(e, "Logout")}
+            onMouseLeave={hideTip}
+            className={`${itemBase} ${itemPad} text-slate-600 hover:bg-red-50 hover:text-red-600`}
+            aria-label={isCollapsed ? "Logout" : undefined}
           >
-            <HiOutlineLogout className="text-[18px] flex-shrink-0" />
-            {!collapsed && <span>Logout</span>}
-            {collapsed && <span className="tooltip-text">Logout</span>}
+            <HiOutlineLogout className="h-[19px] w-[19px] shrink-0 text-slate-400 transition-colors group-hover:text-red-500" />
+            {!isCollapsed && <span>Logout</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCollapsed(!collapsed)}
+            onMouseEnter={(e) => showTip(e, "Expand sidebar")}
+            onMouseLeave={hideTip}
+            className={`${itemBase} ${itemPad} hidden text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:flex`}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? (
+              <HiOutlineChevronDoubleRight className="h-[18px] w-[18px] shrink-0" />
+            ) : (
+              <>
+                <HiOutlineChevronDoubleLeft className="h-[18px] w-[18px] shrink-0 text-slate-400 group-hover:text-slate-600" />
+                <span>Collapse</span>
+              </>
+            )}
           </button>
         </div>
       </aside>
+
+      {/* Collapsed tooltip */}
+      {tip && (
+        <div
+          className="pointer-events-none fixed z-[200] -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-lg"
+          style={{ top: tip.top, left: tip.left }}
+          role="tooltip"
+        >
+          {tip.label}
+        </div>
+      )}
     </>
   );
 }

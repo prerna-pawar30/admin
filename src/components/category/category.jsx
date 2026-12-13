@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import PageHeader from "../ui/PageHeader";
 import { useState } from "react";
 // Updated to use the centralized CategoryService
 import { CategoryService } from "../../backend/ApiService"; 
@@ -52,30 +53,26 @@ export default function AddCategory() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-transparent p-6 font-sans">
-      {/* Container to align exactly with the main workspace area */}
-      <div className="max-w-5xl mx-auto flex flex-col items-center mt-6">
-        
-        {/* Form Card */}
-        <div className="w-full max-w-xl bg-white rounded-2xl p-8 border-t-[10px] border-[#E68736] border border-[#E68736] shadow-xl shadow-orange-50/50">
-          <h2 className="text-3xl font-extrabold text-slate-800 mb-1 text-center tracking-tight">New Category</h2>
-          <p className="text-slate-400 text-center mb-8 text-xs uppercase tracking-widest font-bold">Catalog Management</p>
+    <div>
+      <PageHeader title="Add Category" description="Create a new product category with an icon or image." />
+      <div className="max-w-2xl">
+        <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Category Name</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-600">Category Name</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Dental Implants"
-                className="w-full px-4 py-3 border border-orange-200 rounded-xl focus:border-[#E68736] focus:ring-1 focus:ring-[#E68736] outline-none transition-all font-medium text-slate-700 placeholder-slate-300"
+                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:border-[#E68736] focus:ring-1 focus:ring-[#E68736] outline-none transition-all font-medium text-slate-700 placeholder-slate-300"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Upload Icon/Image</label>
-              <div className="flex items-center justify-between border border-orange-200 rounded-xl p-2 bg-white">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-600">Upload Icon/Image</label>
+              <div className="flex items-center justify-between border border-slate-200 rounded-xl p-2 bg-white">
                 <label className="px-4 py-2 bg-orange-50 hover:bg-orange-100 text-orange-600 font-bold text-sm rounded-lg cursor-pointer transition-colors">
                   Choose File
                   <input 

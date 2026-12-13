@@ -80,7 +80,7 @@ const CustomerGroupItem = ({
         <div className="border-t border-gray-50 bg-gray-50/30 p-4 animate-in fade-in slide-in-from-top-2 duration-300">
           <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
             <table className="w-full text-left">
-              <thead className="bg-gray-50 text-[10px] uppercase text-gray-500 font-bold">
+              <thead className="bg-gray-50 text-[11px] uppercase text-gray-500 font-bold">
                 <tr>
                   <th className="p-3">Inv No.</th>
                   <th className="p-3">Date</th>

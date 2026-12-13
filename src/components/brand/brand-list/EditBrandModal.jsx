@@ -2,7 +2,8 @@ import { useState } from "react";
 import { HiX as HiXIcon, HiCloudUpload } from "react-icons/hi";
 import { BrandService } from "../../../backend/ApiService";
 import Swal from "sweetalert2";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, Tag } from "lucide-react";
+import { Dialog, DialogBody, DialogButton, DialogFooter, DialogHeader } from "../../ui/Dialog";
 
 // 1. Import your custom DropdownGroup component here
 import DropdownGroup from "../../../components/ui/DropdownGroup"; // Adjust path as necessary per your folder structure
@@ -83,50 +84,31 @@ export default function EditBrandModal({ brand, onClose, onRefresh }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-fade-in">
-      <div className="bg-white rounded-2xl w-full max-w-xl shadow-2xl border border-slate-100 max-h-[84vh] flex flex-col overflow-hidden transform scale-100 transition-all">
+    <Dialog open onClose={onClose} size="lg" label="Edit brand">
+      <DialogHeader icon={Tag} title={`Edit brand · ${brand.brandName || ""}`} subtitle="Name, logo and library documents" onClose={onClose} />
 
-        {/* Modal Module Header Control Panel */}
-        <div className="flex justify-between items-center px-6 py-5 border-b border-slate-100 flex-shrink-0 bg-white">
-          <div>
-            <h3 className="text-base sm:text-lg font-black text-slate-800 tracking-tight">
-              Edit Brand <span className="text-[#E68736]">Assets</span>
-            </h3>
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
-              Refine parameters for {brand.brandName || "Identity Node"}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-50 text-slate-400 hover:text-slate-600 transition-colors border border-transparent hover:border-slate-100"
-          >
-            <HiXIcon size={16} />
-          </button>
-        </div>
-
-        {/* Scrollable Workflow Parameters workspace viewport - Added overflow-y-auto and overflow-x-visible */}
-        <div className="overflow-y-auto overflow-x-visible flex-1 px-6 py-6 bg-slate-50/30">
+        <DialogBody>
           <form onSubmit={handleUpdate} id="edit-brand-form" className="space-y-6 overflow-visible">
 
             {/* Core Identification Input parameters row segments */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Brand Name Descriptor</label>
+                <label className="text-xs font-semibold text-slate-600">Brand name</label>
                 <input
                   type="text"
                   value={Name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl outline-none focus:border-[#E68736] focus:ring-4 focus:ring-orange-500/5 transition-all font-semibold text-slate-700 text-sm placeholder-slate-400"
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 shadow-sm outline-none transition-all focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10"
                   required
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Update Identity Logo</label>
+                <label className="text-xs font-semibold text-slate-600">Logo</label>
                 <label className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-[#E68736] hover:bg-orange-50/10 transition-all group overflow-hidden">
                   <ImagePlus size={15} className="text-slate-400 group-hover:text-[#E68736] flex-shrink-0 transition-colors" />
                   <span className="text-xs font-semibold text-slate-400 group-hover:text-[#E68736] transition-colors truncate">
-                    {logoFile ? logoFile.name : "Choose replacement graphic"}
+                    {logoFile ? logoFile.name : "Choose a new logo"}
                   </span>
                   <input
                     type="file"
@@ -156,17 +138,17 @@ export default function EditBrandModal({ brand, onClose, onRefresh }) {
 
             {/* Dynamic System Document Matrix rows manager panels grouping section block layout */}
             <div className="border-t border-slate-200/60 pt-5 overflow-visible">
-              <div className="flex justify-between items-center mb-4">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Library Documents Mapping</label>
-                  <p className="text-[10px] text-slate-400 font-medium">Link file assets directly to operational scopes</p>
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Library documents</label>
+                  <p className="text-[11px] text-slate-400 font-medium">Attach files and pick a category for each</p>
                 </div>
                 <button
                   type="button"
                   onClick={addFileRow}
-                  className="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all"
+                  className="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all"
                 >
-                  + Add Row Item
+                  + Add file
                 </button>
               </div>
 
@@ -182,7 +164,7 @@ export default function EditBrandModal({ brand, onClose, onRefresh }) {
                     {/* Integrated Custom Dropdown Component */}
                     <div className="w-full sm:flex-1">
                       <DropdownGroup
-                        label="Category Node"
+                        label="Category"
                         options={dropdownCategories}
                         value={item.categoryId}
                         onChange={(value) => updateFileRow(index, "categoryId", value)}
@@ -191,7 +173,7 @@ export default function EditBrandModal({ brand, onClose, onRefresh }) {
 
                     {/* Operational Binary stream system document selector upload link target */}
                     <div className="w-full sm:flex-1 flex flex-col gap-1.5">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Document Resource Payload</label>
+                      <label className="text-xs font-semibold text-slate-600">File</label>
                       {item.fileLink && !item.file ? (
                         <div className="text-[11px] text-emerald-600 font-bold bg-emerald-50/60 px-3 py-2.5 rounded-xl border border-emerald-100/60 truncate" title={item.fileLink}>
                           ✓ {item.fileLink.split("/").pop()}
@@ -200,7 +182,7 @@ export default function EditBrandModal({ brand, onClose, onRefresh }) {
                         <label className="flex items-center gap-2 px-3 py-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-[#E68736] transition-all group/file overflow-hidden">
                           <HiCloudUpload size={15} className="text-slate-400 group-hover/file:text-[#E68736] flex-shrink-0" />
                           <span className="text-[11px] font-semibold text-slate-400 truncate">
-                            {item.file ? item.file.name : "Select device asset payload"}
+                            {item.file ? item.file.name : "Choose a file"}
                           </span>
                           <input
                             type="file"
@@ -215,7 +197,7 @@ export default function EditBrandModal({ brand, onClose, onRefresh }) {
                     <button
                       type="button"
                       onClick={() => removeFileRow(index)}
-                      className="w-9 h-9 flex items-center justify-center bg-white border border-slate-200 rounded-xl text-slate-400 hover:text-rose-500 hover:border-rose-200 hover:bg-rose-50/40 transition-all flex-shrink-0 sm:mb-0.5"
+                      aria-label="Remove file" className="w-9 h-9 self-end flex items-center justify-center bg-white border border-slate-200 rounded-xl text-slate-400 hover:text-rose-500 hover:border-rose-200 hover:bg-rose-50/40 transition-all flex-shrink-0 sm:mb-0.5"
                     >
                       <HiXIcon size={14} />
                     </button>
@@ -225,28 +207,16 @@ export default function EditBrandModal({ brand, onClose, onRefresh }) {
             </div>
 
           </form>
-        </div>
+        </DialogBody>
 
-        {/* Modal Controls Actions Anchor Footer Panel workspace bottom edge frame border wrapper */}
-        <div className="flex gap-3 px-6 py-4 border-t border-slate-100 flex-shrink-0 bg-white z-[10]">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 py-3 text-slate-500 font-bold uppercase text-[10px] tracking-wider hover:bg-slate-50 rounded-xl transition-all border border-slate-200"
-          >
-            Close Dialog
-          </button>
-          <button
-            type="submit"
-            form="edit-brand-form"
-            disabled={updating}
-            className="flex-1 py-3 bg-[#E68736] text-white font-bold uppercase text-[10px] tracking-wider rounded-xl shadow-md shadow-orange-100 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none hover:bg-[#cf6e2e] active:scale-[0.99] transition-all"
-          >
-            {updating ? "Saving Changes..." : "Apply Configurations"}
-          </button>
-        </div>
-
-      </div>
-    </div>
+      <DialogFooter>
+        <DialogButton tone="ghost" onClick={onClose}>
+          Cancel
+        </DialogButton>
+        <DialogButton tone="primary" type="submit" form="edit-brand-form" isLoading={updating} className="flex-1 sm:flex-none">
+          {updating ? "Saving..." : "Save changes"}
+        </DialogButton>
+      </DialogFooter>
+    </Dialog>
   );
 }

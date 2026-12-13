@@ -1,297 +1,384 @@
-import React, { useState } from "react";
-import Swal from "sweetalert2";
+/**
+ * Admin task management: dashboard counts, team workload, review queue, filterable list (grouped
+ * by status, with bulk actions) or board (drag to change status), create / edit drawer and the
+ * detail drawer with approve / request changes.
+ *
+ * Layout (no sideways scrolling anywhere):
+ *   < 2xl : review queue + workload sit in a row above the tasks, so the list / board get the
+ *           full content width;
+ *   2xl+  : they move to a 300px sidebar on the right.
+ *
+ * Route: /workforce/tasks-assign (AppRoutes.jsx, behind PermissionRoute task.manage.read).
+ * API: AdminTaskService (backend/ApiService.js) -> /api/v1/task/admin/...
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
+import { ClipboardList } from "lucide-react";
+import PageShell from "../../ui/PageShell";
+import { AdminTaskService } from "../../../backend/ApiService";
+import { TaskBoardView } from "../shared/TaskBoardView";
+import { TaskDetailDrawer } from "../shared/TaskDetailDrawer";
+import { TaskFormDrawer } from "./TaskFormDrawer";
+import { TaskListView } from "../shared/TaskListView";
+import { TaskStats, WorkloadPanel } from "../shared/TaskStats";
+import { Pagination, TaskToolbar, ViewTabs } from "../shared/TaskToolbar";
+import { AvatarStack, Button, EmptyState, ErrorBanner, Icon, Portal, SkeletonRows } from "../shared/ui";
+import { useDebouncedValue, useTaskList, useTaskSummary } from "../../../hooks/useTaskData";
+import { BOARD_PAGE_SIZE, PAGE_SIZE, PRIORITY_META, PRIORITY_ORDER, STATUS_META, STATUS_ORDER, VIEWS } from "../../../constants/TaskConstants";
+import { describeDue, DUE_TONE_CLASS } from "../../../utils/TaskFormat";
+import { confirmDanger, toastError, toastSuccess } from "../shared/notify";
+import { adminCanMoveTo, readPreference, writePreference } from "../../../utils/TaskWorkflow";
 
-// Constants for the ClickUp Look
-const PRIORITIES = [
-  { label: "Urgent", color: "#dc2626", bg: "#fef2f2", icon: "🔴" },
-  { label: "High",   color: "#ea580c", bg: "#fff7ed", icon: "🟠" },
-  { label: "Normal", color: "#f97316", bg: "#fff7ed", icon: "🟡" },
-  { label: "Low",    color: "#64748b", bg: "#f8fafc", icon: "⚪" },
-];
+const LAYOUT_KEY = "tasks.admin.layout";
+const INITIAL_FILTERS = { view: "all", search: "", status: "", priority: "", tag: "", assignee: "", sortBy: "dueDate", order: "asc", page: 1 };
 
-const STATUSES = [
-  { label: "To Do", dot: "#94a3b8" },
-  { label: "In Progress", dot: "#f97316" },
-  { label: "In Review", dot: "#f59e0b" },
-  { label: "Done", dot: "#22c55e" },
-];
+const ReviewQueue = ({ tasks, onOpen }) => (
+  <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <div className="mb-3 flex items-center justify-between gap-2">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Waiting for your review</p>
+      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-600">{tasks.length}</span>
+    </div>
+    {tasks.length === 0 ? (
+      <p className="py-3 text-xs font-semibold text-slate-400">Nothing to review. Nice.</p>
+    ) : (
+      <ul className="space-y-1">
+        {tasks.map((task) => {
+          const due = describeDue(task);
+          return (
+            <li key={task.taskId}>
+              <button type="button" onClick={() => onOpen(task)} className="w-full rounded-lg px-2 py-2 text-left hover:bg-slate-50">
+                <p className="truncate text-xs font-bold text-slate-700" title={task.title}>
+                  {task.title}
+                </p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <AvatarStack people={task.assignees} max={3} />
+                  <span className={`shrink-0 text-[11px] font-bold ${DUE_TONE_CLASS[due.tone]}`}>{due.label}</span>
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </div>
+);
 
-const TAGS = [
-  { label: "Feature", color: "#ea580c", bg: "#fff7ed" },
-  { label: "Bug", color: "#dc2626", bg: "#fef2f2" },
-  { label: "Research", color: "#0369a1", bg: "#f0f9ff" },
-  { label: "Design", color: "#7c3aed", bg: "#f5f3ff" },
-];
+const bulkSelectClass = "h-9 min-w-0 flex-1 rounded-lg border-0 bg-slate-800 px-3 text-xs font-bold text-white outline-none sm:flex-none";
 
-const MEMBERS = ["Alex Kim", "Priya Patel", "Jordan Lee", "Sam Rivera", "Casey Morgan"];
-const AVATAR_COLORS = ["#f97316", "#ea580c", "#dc2626", "#0369a1", "#0f766e"];
-const getInitials = (name) => name.split(" ").map((n) => n[0]).join("");
+const BulkBar = ({ count, onStatus, onPriority, onDelete, onClear, isBusy }) => (
+  <Portal>
+  <div className="pointer-events-none fixed inset-x-0 bottom-3 z-[160] flex justify-center px-3 sm:bottom-6 sm:px-4 [&>*]:pointer-events-auto">
+    <div className="flex w-full max-w-xl flex-wrap items-center gap-2 rounded-2xl bg-slate-900 p-3 text-white shadow-2xl sm:w-auto sm:max-w-none sm:flex-nowrap sm:px-4">
+      <div className="flex w-full items-center justify-between sm:mr-2 sm:w-auto">
+        <span className="whitespace-nowrap text-xs font-bold">{count} selected</span>
+        <button type="button" onClick={onClear} className="flex h-8 items-center rounded-lg px-2 text-slate-400 hover:text-white sm:hidden" aria-label="Clear selection">
+          <Icon name="close" className="h-4 w-4" />
+        </button>
+      </div>
+      <select
+        disabled={isBusy}
+        value=""
+        onChange={(event) => event.target.value && onStatus(event.target.value)}
+        className={bulkSelectClass}
+        aria-label="Set status"
+      >
+        <option value="">Set status...</option>
+        {STATUS_ORDER.map((status) => (
+          <option key={status} value={status}>
+            {STATUS_META[status].label}
+          </option>
+        ))}
+      </select>
+      <select
+        disabled={isBusy}
+        value=""
+        onChange={(event) => event.target.value && onPriority(event.target.value)}
+        className={bulkSelectClass}
+        aria-label="Set priority"
+      >
+        <option value="">Set priority...</option>
+        {PRIORITY_ORDER.map((priority) => (
+          <option key={priority} value={priority}>
+            {PRIORITY_META[priority].label}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={onDelete}
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-rose-300 hover:bg-slate-800"
+        aria-label="Delete selected"
+      >
+        <Icon name="trash" className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Delete</span>
+      </button>
+      <button
+        type="button"
+        onClick={onClear}
+        className="hidden h-9 items-center rounded-lg px-3 text-xs font-bold text-slate-400 hover:text-white sm:flex"
+        aria-label="Clear selection"
+      >
+        <Icon name="close" className="h-4 w-4" />
+      </button>
+    </div>
+  </div>
+  </Portal>
+);
 
 export default function AdminTaskPage() {
-  const [task, setTask] = useState({
-    title: "",
-    status: "To Do",
-    priority: "Normal",
-    assignees: [],
-    deadline: "",
-    startDate: "",
-    description: "",
-    tags: [],
-    estimate: "",
-  });
+  const currentEmployeeId = useSelector((state) => state.auth.user?._id);
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [layout, setLayout] = useState(() => readPreference(LAYOUT_KEY, "list"));
+  const [openTaskId, setOpenTaskId] = useState(null);
+  const [form, setForm] = useState({ isOpen: false, task: null });
+  const [selected, setSelected] = useState(() => new Set());
+  const [isBulkBusy, setIsBulkBusy] = useState(false);
+  const [assigneeOptions, setAssigneeOptions] = useState([]);
+  const [tagOptions, setTagOptions] = useState([]);
+  const [reviewQueue, setReviewQueue] = useState([]);
 
-  const [activeSection, setActiveSection] = useState("details");
-  const [memberSearch, setMemberSearch] = useState("");
-  const [memberDropdown, setMemberDropdown] = useState(false);
-
-  const filteredMembers = MEMBERS.filter(
-    (m) => m.toLowerCase().includes(memberSearch.toLowerCase()) && !task.assignees.includes(m)
+  const search = useDebouncedValue(filters.search);
+  const query = useMemo(
+    () => ({
+      ...filters,
+      search,
+      ...(layout === "board" ? { page: 1, limit: BOARD_PAGE_SIZE } : { limit: PAGE_SIZE }),
+    }),
+    [filters, search, layout]
   );
+  const list = useTaskList(AdminTaskService.list, query);
+  const { summary, reload: reloadSummary } = useTaskSummary(AdminTaskService.summary);
 
-  const handleTagToggle = (tagLabel) =>
-    setTask((p) => ({
-      ...p,
-      tags: p.tags.includes(tagLabel) ? p.tags.filter((t) => t !== tagLabel) : [...p.tags, tagLabel],
-    }));
+  const loadSideData = useCallback(() => {
+    AdminTaskService.tags().then(setTagOptions).catch(() => setTagOptions([]));
+    AdminTaskService
+      .list({ view: "in_review", sortBy: "updatedAt", order: "asc", limit: 6 })
+      .then(({ items }) => setReviewQueue(items))
+      .catch(() => setReviewQueue([]));
+  }, []);
 
-  const handleAssignee = (m) => {
-    setTask((p) => ({ ...p, assignees: [...p.assignees, m] }));
-    setMemberDropdown(false);
-    setMemberSearch("");
+  useEffect(() => {
+    loadSideData();
+    AdminTaskService.assignees("").then(setAssigneeOptions).catch(() => setAssigneeOptions([]));
+  }, [loadSideData]);
+
+  useEffect(() => setSelected(new Set()), [query]);
+
+  const refreshAll = useCallback(() => {
+    list.reload({ silent: true });
+    reloadSummary();
+    loadSideData();
+  }, [list, reloadSummary, loadSideData]);
+
+  const changeLayout = (next) => {
+    setLayout(next);
+    writePreference(LAYOUT_KEY, next);
   };
 
-  const removeAssignee = (m) =>
-    setTask((p) => ({ ...p, assignees: p.assignees.filter((a) => a !== m) }));
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!task.title.trim()) return;
-
-    Swal.fire({
-      title: "Task Created",
-      text: "Task added to the workspace successfully.",
-      icon: "success",
-      confirmButtonColor: "#f97316",
-    });
-
-    setTask({
-      title: "", status: "To Do", priority: "Normal", assignees: [],
-      deadline: "", startDate: "", description: "", tags: [], estimate: ""
-    });
+  const selection = {
+    selected,
+    toggle: (taskId) =>
+      setSelected((previous) => {
+        const next = new Set(previous);
+        if (next.has(taskId)) next.delete(taskId);
+        else next.add(taskId);
+        return next;
+      }),
+    setMany: (taskIds, isSelected) =>
+      setSelected((previous) => {
+        const next = new Set(previous);
+        taskIds.forEach((taskId) => (isSelected ? next.add(taskId) : next.delete(taskId)));
+        return next;
+      }),
   };
 
-  const selPriority = PRIORITIES.find((p) => p.label === task.priority);
+  const runBulk = async (action, value) => {
+    const taskIds = [...selected];
+    if (action === "delete") {
+      const isConfirmed = await confirmDanger({ title: `Delete ${taskIds.length} task(s)?`, text: "They disappear for everyone." });
+      if (!isConfirmed) return;
+    }
+    setIsBulkBusy(true);
+    try {
+      const result = await AdminTaskService.bulk(taskIds, action, value);
+      toastSuccess(`${result.modified} task(s) updated`);
+      setSelected(new Set());
+      refreshAll();
+    } catch (error) {
+      toastError(error.message);
+    } finally {
+      setIsBulkBusy(false);
+    }
+  };
+
+  const moveOnBoard = async (task, status) => {
+    list.patchItem({ ...task, status });
+    try {
+      const updated = await AdminTaskService.changeStatus(task.taskId, status);
+      list.patchItem(updated);
+      toastSuccess(`${task.taskId} moved to ${STATUS_META[status].label}`);
+      reloadSummary();
+      loadSideData();
+    } catch (error) {
+      list.patchItem(task);
+      toastError(error.message);
+    }
+  };
+
+  const openTask = (task) => setOpenTaskId(task.taskId);
+  const setView = (view) => setFilters((previous) => ({ ...previous, view, page: 1 }));
+
+  const hasFilters = filters.search || filters.status || filters.priority || filters.tag || filters.assignee || filters.view !== "all";
+  const showBulkBar = selected.size > 0 && layout === "list";
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] font-sans text-slate-900">
-      {/* Header Bar */}
-      <div className="bg-[#1e293b] h-14 px-6 flex items-center justify-between shadow-md">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center font-black text-white italic">W</div>
-          <span className="text-white font-bold text-sm tracking-tight">WorkSpace Admin</span>
+    <PageShell
+      title="Task Management"
+      description="Assign work, track progress and review what your team delivers."
+      icon={ClipboardList}
+      badge={summary ? `${summary.total} tasks` : undefined}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" icon="refresh" onClick={refreshAll} aria-label="Refresh">
+            <span className="hidden sm:inline">Refresh</span>
+          </Button>
+          <Button variant="primary" icon="plus" onClick={() => setForm({ isOpen: true, task: null })}>
+            New task
+          </Button>
         </div>
-        <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center text-xs font-bold text-white border-2 border-slate-700">A</div>
-      </div>
+      }
+    >
+      <div className={`min-w-0 max-w-full overflow-x-clip ${showBulkBar ? "pb-36 sm:pb-24" : ""}`}>
+        <TaskStats summary={summary} mode="admin" activeView={filters.view} onSelectView={setView} />
 
-      <div className="max-w-5xl mx-auto py-8 px-4">
-        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-          
-          {/* Internal Title Section */}
-          <div className="px-8 pt-8 pb-4 border-b border-slate-50">
-            <div className="flex items-center gap-2 mb-2">
-               <span className="h-2 w-2 rounded-full bg-orange-500 animate-pulse"></span>
-               <span className="text-[10px] font-black text-orange-500 uppercase tracking-[0.2em]">Create New Task</span>
-            </div>
-            <input
-              type="text"
-              placeholder="Task name..."
-              className="w-full text-2xl font-extrabold text-slate-800 placeholder:text-slate-300 outline-none border-b-2 border-transparent focus:border-slate-100 transition-all pb-2"
-              value={task.title}
-              onChange={(e) => setTask({ ...task, title: e.target.value })}
+        <div className="mt-6 grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_300px]">
+          <aside className="grid min-w-0 grid-cols-1 content-start gap-4 md:grid-cols-2 2xl:order-last 2xl:grid-cols-1">
+            <ReviewQueue tasks={reviewQueue} onOpen={openTask} />
+            <WorkloadPanel
+              workload={summary?.workload}
+              selectedAssignee={filters.assignee}
+              onSelectAssignee={(assignee) => setFilters((previous) => ({ ...previous, assignee, page: 1 }))}
+            />
+          </aside>
+
+          <main className="min-w-0 space-y-4">
+            <ViewTabs views={VIEWS.ADMIN} value={filters.view} onChange={setView} />
+            <TaskToolbar
+              filters={filters}
+              onChange={setFilters}
+              layout={layout}
+              onLayoutChange={changeLayout}
+              assigneeOptions={assigneeOptions}
+              tagOptions={tagOptions}
             />
 
-            {/* Status Pills */}
-            <div className="flex gap-2 mt-6 overflow-x-auto pb-2">
-              {STATUSES.map((s) => (
-                <button
-                  key={s.label}
-                  onClick={() => setTask({ ...task, status: s.label })}
-                  className={`flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs font-bold transition-all whitespace-nowrap ${
-                    task.status === s.label ? "bg-orange-50 border-orange-200 text-orange-600 shadow-sm" : "bg-white border-slate-100 text-slate-400 hover:border-slate-200"
-                  }`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.dot }}></span>
-                  {s.label}
-                </button>
-              ))}
-            </div>
+            {list.error && <ErrorBanner error={list.error} onRetry={list.reload} />}
 
-            {/* Navigation Tabs */}
-            <div className="flex gap-6 mt-6">
-              {["details", "subtasks", "activity"].map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setActiveSection(s)}
-                  className={`pb-3 text-xs font-black uppercase tracking-widest transition-all border-b-2 ${
-                    activeSection === s ? "border-orange-500 text-slate-800" : "border-transparent text-slate-400 hover:text-slate-600"
-                  }`}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Main Content Area */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[500px]">
-            
-            {/* Left Column: Form Details */}
-            <div className="lg:col-span-8 p-8 border-r border-slate-50">
-              {activeSection === "details" ? (
-                <div className="space-y-8">
-                  <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Description</label>
-                    <textarea
-                      placeholder="Add task details, links, or requirements..."
-                      className="w-full min-h-[150px] p-4 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-orange-100 outline-none transition-all resize-none"
-                      value={task.description}
-                      onChange={(e) => setTask({ ...task, description: e.target.value })}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Set Priority</label>
-                    <div className="flex flex-wrap gap-3">
-                      {PRIORITIES.map((p) => {
-                        const isSel = task.priority === p.label;
-                        return (
-                          <button
-                            key={p.label}
-                            onClick={() => setTask({ ...task, priority: p.label })}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold transition-all ${
-                              isSel ? "shadow-md scale-105" : "opacity-60 grayscale hover:grayscale-0 hover:opacity-100"
-                            }`}
-                            style={{ borderColor: isSel ? p.color : "#f1f5f9", background: isSel ? p.bg : "white", color: isSel ? p.color : "#64748b" }}
-                          >
-                            <span>{p.icon}</span> {p.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Labels / Tags</label>
-                    <div className="flex flex-wrap gap-2">
-                      {TAGS.map((tag) => {
-                        const isSel = task.tags.includes(tag.label);
-                        return (
-                          <button
-                            key={tag.label}
-                            onClick={() => handleTagToggle(tag.label)}
-                            className={`px-3 py-1.5 rounded-lg border text-[11px] font-black transition-all ${
-                              isSel ? "border-transparent text-white" : "border-slate-100 bg-white text-slate-400"
-                            }`}
-                            style={{ backgroundColor: isSel ? tag.color : "" }}
-                          >
-                            {isSel && "✓ "} {tag.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center py-20">
-                  <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-2xl mb-4">📭</div>
-                  <h3 className="font-bold text-slate-400 uppercase text-xs tracking-tighter">No {activeSection} found</h3>
-                </div>
-              )}
-            </div>
-
-            {/* Right Column: Sidebar Metadata */}
-            <div className="lg:col-span-4 bg-slate-50/50 p-8 space-y-8">
-              {/* Assignees Section */}
-              <div>
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Assignees</label>
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {task.assignees.map((a, i) => (
-                    <div key={a} className="flex items-center gap-2 bg-white border border-slate-200 pl-1 pr-3 py-1 rounded-full shadow-sm animate-in fade-in zoom-in duration-200">
-                      <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black text-white" style={{ background: AVATAR_COLORS[i % AVATAR_COLORS.length] }}>
-                        {getInitials(a)}
-                      </div>
-                      <span className="text-[11px] font-bold text-slate-700">{a}</span>
-                      <button onClick={() => removeAssignee(a)} className="text-orange-500 hover:text-red-500 text-xs font-bold">×</button>
-                    </div>
-                  ))}
-                </div>
-                <div className="relative">
-                  <input
-                    className="w-full px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-orange-100"
-                    placeholder="Search people..."
-                    value={memberSearch}
-                    onChange={(e) => { setMemberSearch(e.target.value); setMemberDropdown(true); }}
-                    onFocus={() => setMemberDropdown(true)}
+            {list.isLoading && !list.items.length ? (
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <SkeletonRows />
+              </div>
+            ) : !list.items.length && !list.error ? (
+              <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                {hasFilters ? (
+                  <EmptyState
+                    icon="filter"
+                    title="No tasks match these filters"
+                    text="Try another view or clear the filters."
+                    action={
+                      <Button variant="secondary" onClick={() => setFilters(INITIAL_FILTERS)}>
+                        Clear filters
+                      </Button>
+                    }
                   />
-                  {memberDropdown && filteredMembers.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-100 rounded-xl shadow-2xl z-50 p-2 overflow-hidden">
-                      {filteredMembers.map((m, i) => (
-                        <div
-                          key={m}
-                          className="flex items-center gap-3 px-3 py-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors"
-                          onMouseDown={() => handleAssignee(m)}
+                ) : (
+                  <EmptyState
+                    title="No tasks yet"
+                    text="Create the first task and assign it to your team."
+                    action={
+                      <Button variant="brand" icon="plus" onClick={() => setForm({ isOpen: true, task: null })}>
+                        Create task
+                      </Button>
+                    }
+                  />
+                )}
+              </div>
+            ) : layout === "board" ? (
+              <TaskBoardView tasks={list.items} onOpen={openTask} onMove={moveOnBoard} canMoveTo={adminCanMoveTo} showAssignees />
+            ) : (
+              <>
+                <div className={list.isLoading ? "pointer-events-none opacity-60 transition-opacity" : "transition-opacity"}>
+                  <TaskListView
+                    tasks={list.items}
+                    showAssignees
+                    selection={selection}
+                    onOpen={openTask}
+                    renderQuickAction={(task) =>
+                      task.status === "in_review" ? (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openTask(task);
+                          }}
+                          className="whitespace-nowrap rounded-lg bg-amber-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 hover:bg-amber-100"
                         >
-                          <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-black text-white" style={{ background: AVATAR_COLORS[i % AVATAR_COLORS.length] }}>
-                            {getInitials(m)}
-                          </div>
-                          <span className="text-xs font-bold text-slate-600">{m}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                          Review
+                        </button>
+                      ) : null
+                    }
+                  />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-6">
-                <div>
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Due Date</label>
-                  <input type="date" className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs outline-none" value={task.deadline} onChange={(e) => setTask({ ...task, deadline: e.target.value })} />
-                </div>
-                <div>
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Time Estimate</label>
-                  <input className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs outline-none" placeholder="e.g. 4h" value={task.estimate} onChange={(e) => setTask({ ...task, estimate: e.target.value })} />
-                </div>
-              </div>
-
-              {/* Task Summary Box */}
-              <div className="bg-slate-800 rounded-2xl p-5 text-white shadow-lg">
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">Workspace Summary</p>
-                <div className="space-y-3">
-                   <div className="flex justify-between text-xs">
-                      <span className="text-slate-400">Priority</span>
-                      <span className="font-bold" style={{ color: selPriority?.color }}>{selPriority?.icon} {task.priority}</span>
-                   </div>
-                   <div className="flex justify-between text-xs">
-                      <span className="text-slate-400">Status</span>
-                      <span className="font-bold text-orange-400">{task.status}</span>
-                   </div>
-                   <div className="flex justify-between text-xs border-t border-slate-700 pt-3">
-                      <span className="text-slate-400">Assignees</span>
-                      <span className="font-bold">{task.assignees.length}</span>
-                   </div>
-                </div>
-              </div>
-
-              <button
-                onClick={handleSubmit}
-                className="w-full py-4 bg-orange-500 hover:bg-orange-600 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-lg shadow-orange-200 transition-all active:scale-95"
-              >
-                Create Task
-              </button>
-            </div>
-          </div>
+                <Pagination meta={list.meta} onPage={(page) => setFilters((previous) => ({ ...previous, page }))} />
+              </>
+            )}
+          </main>
         </div>
       </div>
-    </div>
+
+      {showBulkBar && (
+        <BulkBar
+          count={selected.size}
+          isBusy={isBulkBusy}
+          onStatus={(status) => runBulk("status", status)}
+          onPriority={(priority) => runBulk("priority", priority)}
+          onDelete={() => runBulk("delete")}
+          onClear={() => setSelected(new Set())}
+        />
+      )}
+
+      <TaskDetailDrawer
+        taskId={openTaskId}
+        mode="admin"
+        currentEmployeeId={currentEmployeeId}
+        onClose={() => setOpenTaskId(null)}
+        onChanged={(task) => {
+          list.patchItem(task);
+          reloadSummary();
+          loadSideData();
+        }}
+        onEdit={(task) => {
+          setOpenTaskId(null);
+          setForm({ isOpen: true, task });
+        }}
+        onDeleted={() => {
+          setOpenTaskId(null);
+          refreshAll();
+        }}
+      />
+
+      <TaskFormDrawer
+        isOpen={form.isOpen}
+        task={form.task}
+        tagSuggestions={tagOptions}
+        onClose={() => setForm({ isOpen: false, task: null })}
+        onSaved={(task) => {
+          setForm({ isOpen: false, task: null });
+          refreshAll();
+          setOpenTaskId(task.taskId);
+        }}
+      />
+    </PageShell>
   );
 }

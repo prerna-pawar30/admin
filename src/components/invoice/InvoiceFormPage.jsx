@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import PageHeader from "../ui/PageHeader";
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Trash2, Plus, Send, FileText, Loader2, Package, Calendar, CreditCard } from 'lucide-react';
@@ -233,7 +234,7 @@ const CreateInvoice = () => {
     };
 
     const result = await MySwal.fire({
-      title: <span className="text-black font-black uppercase text-xl">Generate Invoice?</span>,
+      title: <span className="text-black font-bold uppercase text-xl">Generate Invoice?</span>,
       text: "Double check dates and freight charges before confirming.",
       icon: 'question',
       showCancelButton: true,
@@ -249,7 +250,7 @@ const CreateInvoice = () => {
         const response = await InvoiceService.createInvoice(finalSubmissionData);
         if (response.success) {
           await MySwal.fire({
-            title: <span className="text-black font-black uppercase">Success!</span>,
+            title: <span className="text-black font-bold uppercase">Success!</span>,
             text: `Invoice ${response.data.invoiceNumber} created successfully.`,
             icon: 'success',
             confirmButtonColor: '#f97316',
@@ -257,7 +258,7 @@ const CreateInvoice = () => {
         }
       } catch (error) {
         MySwal.fire({
-          title: <span className="text-red-600 font-black uppercase">Submission Failed</span>,
+          title: <span className="text-red-600 font-bold uppercase">Submission Failed</span>,
           text: error.response?.data?.message || "Error communicating with server.",
           icon: 'error',
           confirmButtonColor: '#000000',
@@ -269,51 +270,42 @@ const CreateInvoice = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-10 min-h-screen text-black overflow-visible">
-      <form onSubmit={handleSubmit} className="bg-white border border-gray-200 shadow-xl rounded-2xl overflow-visible">
-        
-        {/* Header */}
-        <div className="bg-slate-900 p-6 flex justify-between items-center text-white rounded-t-2xl">
-          <div className="flex items-center gap-3">
-            <div className="bg-orange-500 p-2 rounded-lg">
-              <FileText className="text-white" size={24} />
-            </div>
-            <h1 className="text-xl font-black tracking-tight uppercase">New Tax Invoice</h1>
-          </div>
-        </div>
+    <div className="text-slate-900 overflow-visible">
+      <PageHeader icon={FileText} title="Create Invoice" description="Generate a new GST tax invoice for a customer." />
+      <form onSubmit={handleSubmit} className="bg-white border border-slate-200/80 shadow-sm rounded-2xl overflow-visible">
 
         <div className="p-4 md:p-8 overflow-visible">
           {/* Dates & Logistics Section */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-10 overflow-visible relative z-50">
             
             <div className="p-4 bg-orange-50 rounded-xl border border-orange-100 flex flex-col justify-center">
-              <label className="text-[10px] font-black text-orange-600 uppercase mb-1 flex items-center gap-1">
+              <label className="text-[11px] font-bold text-orange-600 uppercase mb-1 flex items-center gap-1">
                 <Calendar size={12} /> Invoice Date
               </label>
               <input 
                 type="date"
-                className="w-full bg-transparent font-bold outline-none text-slate-800 text-sm"
+                className="w-full bg-transparent outline-none text-slate-800 text-sm"
                 value={formData.invoiceDate}
                 onChange={(e) => setFormData({...formData, invoiceDate: e.target.value})}
               />
             </div>
 
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex flex-col justify-center">
-              <label className="text-[10px] font-black text-slate-500 uppercase mb-1 flex items-center gap-1">
+              <label className="text-[11px] font-bold text-slate-500 uppercase mb-1 flex items-center gap-1">
                 <Calendar size={12} /> Due Date
               </label>
               <input 
                 type="date"
-                className="w-full bg-transparent font-bold outline-none text-slate-800 text-sm"
+                className="w-full bg-transparent outline-none text-slate-800 text-sm"
                 value={formData.dueDate}
                 onChange={(e) => setFormData({...formData, dueDate: e.target.value})}
               />
             </div>
 
             <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex flex-col justify-center">
-              <p className="text-[10px] font-black text-slate-500 uppercase mb-1">Delivery Method</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase mb-1">Delivery Method</p>
               <input 
-                className="w-full bg-transparent font-bold outline-none focus:text-orange-600 text-sm text-slate-800"
+                className="w-full bg-transparent outline-none focus:text-orange-600 text-sm text-slate-800"
                 value={formData.termsOfDelivery}
                 onChange={(e) => setFormData({...formData, termsOfDelivery: e.target.value})}
               />
@@ -343,33 +335,33 @@ const CreateInvoice = () => {
           <div className="mb-12 relative z-40">
             <div className="flex items-center gap-2 mb-6">
                 <div className="h-2 w-2 bg-orange-500 rounded-full"></div>
-                <h2 className="text-xs font-black uppercase tracking-widest text-slate-400">Client Details</h2>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Client Details</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 bg-slate-50/50 p-6 rounded-2xl border border-dashed border-slate-200">
               <div className="space-y-5">
                 <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Company / Clinic Name</label>
-                    <input required name="companyName" value={formData.billTo.companyName} placeholder="Enter full name..." className="w-full p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 ring-orange-500/20 outline-none transition-all font-bold text-sm" onChange={handleBillToChange} />
+                    <label className="text-[11px] font-bold text-slate-400 uppercase ml-1">Company / Clinic Name</label>
+                    <input required name="companyName" value={formData.billTo.companyName} placeholder="Enter full name..." className="w-full p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 ring-orange-500/20 outline-none transition-all text-sm" onChange={handleBillToChange} />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Contact Person</label>
-                        <input required name="contactPerson" value={formData.billTo.contactPerson} placeholder="Name" className="w-full p-3 bg-white border border-slate-200 rounded-lg outline-none font-bold text-sm" onChange={handleBillToChange} />
+                        <label className="text-[11px] font-bold text-slate-400 uppercase ml-1">Contact Person</label>
+                        <input required name="contactPerson" value={formData.billTo.contactPerson} placeholder="Name" className="w-full p-3 bg-white border border-slate-200 rounded-lg outline-none text-sm" onChange={handleBillToChange} />
                     </div>
                     <div>
-                        <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Mobile No.</label>
-                        <input name="contactNumber" value={formData.billTo.contactNumber} placeholder="+91" className="w-full p-3 bg-white border border-slate-200 rounded-lg outline-none font-bold text-sm" onChange={handleBillToChange} />
+                        <label className="text-[11px] font-bold text-slate-400 uppercase ml-1">Mobile No.</label>
+                        <input name="contactNumber" value={formData.billTo.contactNumber} placeholder="+91" className="w-full p-3 bg-white border border-slate-200 rounded-lg outline-none text-sm" onChange={handleBillToChange} />
                     </div>
                 </div>
               </div>
               <div className="space-y-5">
                 <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">GST Identification Number</label>
-                    <input name="gstin" value={formData.billTo.gstin} placeholder="22AAAAA0000A1Z5" className="w-full p-3 bg-white border border-slate-200 rounded-lg outline-none font-bold uppercase text-sm" onChange={handleBillToChange} />
+                    <label className="text-[11px] font-bold text-slate-400 uppercase ml-1">GST Identification Number</label>
+                    <input name="gstin" value={formData.billTo.gstin} placeholder="22AAAAA0000A1Z5" className="w-full p-3 bg-white border border-slate-200 rounded-lg outline-none uppercase text-sm" onChange={handleBillToChange} />
                 </div>
                 <div>
-                    <label className="text-[10px] font-bold text-slate-400 uppercase ml-1">Shipping Address</label>
-                    <textarea required name="address" value={formData.billTo.address} placeholder="Building, Street, City, State, PIN" rows="2" className="w-full p-3 bg-white border border-slate-200 rounded-lg outline-none font-bold resize-none text-sm" onChange={handleBillToChange} />
+                    <label className="text-[11px] font-bold text-slate-400 uppercase ml-1">Shipping Address</label>
+                    <textarea required name="address" value={formData.billTo.address} placeholder="Building, Street, City, State, PIN" rows="2" className="w-full p-3 bg-white border border-slate-200 rounded-lg outline-none resize-none text-sm" onChange={handleBillToChange} />
                 </div>
               </div>
             </div>
@@ -388,7 +380,7 @@ const CreateInvoice = () => {
                     {/* Row 1 — Description + HSN Code (full width, plenty of room) */}
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                       <div className="md:col-span-9">
-                        <label className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase mb-2">
+                        <label className="flex items-center gap-2 text-[11px] font-bold text-slate-400 uppercase mb-2">
                           <Package size={12}/> Product Description
                         </label>
                         <input 
@@ -397,7 +389,7 @@ const CreateInvoice = () => {
                           list={`dynamic-descriptions-${index}`}
                           value={item.description} 
                           placeholder="Type or select a product..." 
-                          className="w-full p-2 border-b-2 border-slate-100 focus:border-orange-500 outline-none font-bold text-base bg-transparent transition-colors text-slate-800" 
+                          className="w-full p-2 border-b-2 border-slate-200 focus:border-orange-500 outline-none text-base bg-transparent transition-colors text-slate-800" 
                           onChange={(e) => handleDescriptionChange(index, e.target.value)} 
                         />
                         <datalist id={`dynamic-descriptions-${index}`}>
@@ -408,13 +400,13 @@ const CreateInvoice = () => {
                       </div>
 
                       <div className="md:col-span-3">
-                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">HSN Code</label>
+                        <label className="text-[11px] font-bold text-slate-400 uppercase mb-2 block">HSN Code</label>
                         <input
                           type="text"
                           placeholder="90212900"
                           value={item.hsnCode || ''}
                           maxLength={8}
-                          className="w-full bg-slate-50 rounded-lg p-2 text-center font-bold outline-none border border-slate-200 text-slate-800 text-sm tracking-wide"
+                          className="w-full bg-white rounded-lg p-2 text-center outline-none border border-slate-200 text-slate-800 text-sm tracking-wide"
                           onChange={(e) => updateItem(index, 'hsnCode', e.target.value)}
                         />
                       </div>
@@ -425,7 +417,7 @@ const CreateInvoice = () => {
 
                       {/* Quantity Field */}
                       <div className="md:col-span-1">
-                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Qty</label>
+                        <label className="text-[11px] font-bold text-slate-400 uppercase mb-2 block">Qty</label>
                         <input 
                           required
                           type="text"
@@ -434,7 +426,7 @@ const CreateInvoice = () => {
                           placeholder="0"
                           value={item.qty} 
                           onWheel={handleWheelBlur}
-                          className="w-full bg-slate-50 rounded-lg p-2 text-center font-black outline-none border border-slate-200 text-slate-800 text-sm" 
+                          className="w-full bg-white rounded-lg p-2 text-center outline-none border border-slate-200 text-slate-800 text-sm" 
                           onChange={(e) => updateItem(index, 'qty', e.target.value)} 
                         />
                         <datalist id={`dynamic-qty-${index}`}>
@@ -446,7 +438,7 @@ const CreateInvoice = () => {
 
                       {/* Unit Price Field */}
                       <div className="md:col-span-2">
-                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Unit Price (₹)</label>
+                        <label className="text-[11px] font-bold text-slate-400 uppercase mb-2 block">Unit Price (₹)</label>
                         <input 
                           required
                           type="text"
@@ -455,7 +447,7 @@ const CreateInvoice = () => {
                           placeholder="0.00"
                           value={item.price} 
                           onWheel={handleWheelBlur}
-                          className="w-full bg-slate-50 rounded-lg p-2 text-right font-black outline-none border border-slate-200 text-slate-800 text-sm" 
+                          className="w-full bg-white rounded-lg p-2 text-right outline-none border border-slate-200 text-slate-800 text-sm" 
                           onChange={(e) => updateItem(index, 'price', e.target.value)} 
                         />
                         <datalist id={`dynamic-price-${index}`}>
@@ -467,7 +459,7 @@ const CreateInvoice = () => {
 
                       {/* Discount Percent Field */}
                       <div className="md:col-span-2">
-                        <label className="flex items-center gap-0.5 text-[10px] font-black text-slate-400 uppercase mb-2 block">
+                        <label className="flex items-center gap-0.5 text-[11px] font-bold text-slate-400 uppercase mb-2 block">
                           Disc %
                         </label>
                         <input 
@@ -476,29 +468,29 @@ const CreateInvoice = () => {
                           placeholder="0"
                           value={item.discountPercent || ''} 
                           onWheel={handleWheelBlur}
-                          className="w-full bg-slate-50 rounded-lg p-2 text-center font-bold outline-none border border-slate-200 text-slate-800 text-sm" 
+                          className="w-full bg-white rounded-lg p-2 text-center outline-none border border-slate-200 text-slate-800 text-sm" 
                           onChange={(e) => updateItem(index, 'discountPercent', e.target.value)} 
                         />
                       </div>
 
                       {/* Discount Value Field */}
                       <div className="md:col-span-2">
-                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Disc Amt (₹)</label>
+                        <label className="text-[11px] font-bold text-slate-400 uppercase mb-2 block">Disc Amt (₹)</label>
                         <input 
                           type="text"
                           inputMode="decimal"
                           placeholder="0.00"
                           value={item.discountValue || ''} 
                           onWheel={handleWheelBlur}
-                          className="w-full bg-slate-50 rounded-lg p-2 text-right font-bold outline-none border border-slate-200 text-slate-800 text-sm" 
+                          className="w-full bg-white rounded-lg p-2 text-right outline-none border border-slate-200 text-slate-800 text-sm" 
                           onChange={(e) => updateItem(index, 'discountValue', e.target.value)} 
                         />
                       </div>
 
                       {/* Computed Item Total Container */}
                       <div className="md:col-span-4">
-                        <label className="text-[10px] font-black text-slate-400 uppercase mb-2 block">Item Total</label>
-                        <div className="p-2 text-right font-black text-orange-600 bg-orange-50 rounded-lg border border-orange-100 text-sm">
+                        <label className="text-[11px] font-bold text-slate-400 uppercase mb-2 block">Item Total</label>
+                        <div className="p-2 text-right font-bold text-orange-600 bg-orange-50 rounded-lg border border-orange-100 text-sm">
                           ₹{netAmount.toLocaleString('en-IN')}
                         </div>
                       </div>
@@ -535,19 +527,19 @@ const CreateInvoice = () => {
             <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-3 text-slate-400 bg-slate-100 px-4 py-2 rounded-full w-fit">
                     <Loader2 size={16} className="animate-spin" />
-                    <span className="text-[10px] font-bold uppercase tracking-tighter">System will auto-calculate IGST/GST & Grand Total</span>
+                    <span className="text-[11px] font-bold uppercase tracking-tight">System will auto-calculate IGST/GST & Grand Total</span>
                 </div>
             </div>
 
             <div className="w-full md:w-80 space-y-4">
               <div className="flex justify-between items-center px-4 py-3 bg-slate-900 text-white rounded-xl">
-                 <span className="text-[10px] font-black uppercase tracking-widest">Freight / Shipping</span>
+                 <span className="text-[11px] font-bold uppercase tracking-wider">Freight / Shipping</span>
                  <input 
                     type="text" 
                     inputMode="decimal"
                     placeholder="0"
                     onWheel={handleWheelBlur}
-                    className="w-20 text-right bg-transparent outline-none font-black text-white text-sm"
+                    className="w-20 text-right bg-transparent outline-none text-white text-sm"
                     value={formData.summary.freightCost}
                     onChange={(e) => setFormData({
                       ...formData, 
@@ -560,14 +552,14 @@ const CreateInvoice = () => {
               <div className="flex justify-between items-center px-4 py-3 bg-green-50 rounded-xl border border-green-100">
                  <div className="flex items-center gap-2">
                     <CreditCard size={14} className="text-green-600"/>
-                    <span className="text-[10px] font-black uppercase text-green-700">Amount Paid</span>
+                    <span className="text-[11px] font-bold uppercase text-green-700">Amount Paid</span>
                  </div>
                  <input 
                     type="text" 
                     inputMode="decimal"
                     placeholder="0"
                     onWheel={handleWheelBlur}
-                    className="w-24 text-right bg-transparent outline-none font-black text-green-800 text-sm"
+                    className="w-24 text-right bg-transparent outline-none text-green-800 text-sm"
                     value={formData.summary.paidAmount}
                     onChange={(e) => setFormData({
                       ...formData, 
@@ -579,7 +571,7 @@ const CreateInvoice = () => {
               <button 
                 type="submit" 
                 disabled={loading}
-                className={`w-full py-5 rounded-xl font-black uppercase tracking-[0.2em] flex items-center justify-center gap-3 transition-all shadow-lg text-xs
+                className={`w-full py-5 rounded-xl font-bold uppercase tracking-wider flex items-center justify-center gap-3 transition-all shadow-lg text-xs
                   ${loading ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-orange-500 text-white hover:bg-orange-600"}`}
               >
                 {loading ? <Loader2 className="animate-spin" size={18} /> : <><Send size={16} /> Finalize & Create</>}

@@ -4,7 +4,7 @@ const StockGrid = ({ products = [], onSelect, currentPage, totalPages, onPageCha
   return (
     <>
       {/* PROFESSIONAL GRID SYSTEM */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 mb-12">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 mb-6">
         {products.map(product => {
           const isVariableStock = product.stockType !== 'PRODUCT';
           const totalStockCount = isVariableStock 
@@ -15,10 +15,10 @@ const StockGrid = ({ products = [], onSelect, currentPage, totalPages, onPageCha
             <div 
               key={product._id || product.productId} 
               onClick={() => onSelect && onSelect(product)}
-              className="group cursor-pointer bg-white rounded-2xl border border-orange-200/80 overflow-hidden hover:border-orange-300 hover:shadow-[0_20px_40px_-15px_rgba(230,135,54,0.12)] transition-all duration-300 flex flex-col"
+              className="group cursor-pointer bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:border-brand-200 hover:shadow-[0_20px_40px_-15px_rgba(230,135,54,0.12)] transition-all duration-300 flex flex-col"
             >
               {/* IMAGE ASSET CONTAINER */}
-              <div className="h-36 md:h-56 bg-gradient-to-b from-slate-50 to-white flex items-center justify-center relative p-3 overflow-hidden border-b border-slate-100 flex-shrink-0">
+              <div className="h-36 md:h-44 bg-gradient-to-b from-slate-50 to-white flex items-center justify-center relative p-3 overflow-hidden border-b border-slate-100 flex-shrink-0">
                 <img 
                   src={product.images?.[0] || "/placeholder-image.jpg"} 
                   alt={product.name} 
@@ -30,7 +30,7 @@ const StockGrid = ({ products = [], onSelect, currentPage, totalPages, onPageCha
                 <div className="absolute inset-0 bg-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
                 {/* Stock Logic Badge */}
-                <span className={`absolute top-3 left-3 px-2 py-0.5 rounded-md text-[8px] md:text-[9px] font-black uppercase tracking-wider border backdrop-blur-md shadow-sm ${
+                <span className={`absolute top-3 left-3 px-2 py-0.5 rounded-md text-[11px] md:text-[11px] font-bold uppercase tracking-wider border backdrop-blur-md shadow-sm ${
                   isVariableStock 
                     ? 'bg-blue-50/90 text-blue-600 border-blue-100' 
                     : 'bg-emerald-50/90 text-emerald-600 border-emerald-100'
@@ -47,7 +47,7 @@ const StockGrid = ({ products = [], onSelect, currentPage, totalPages, onPageCha
                   </h3>
 
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] md:text-xs text-slate-400 font-mono tracking-tight bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100 truncate max-w-[60%]">
+                    <span className="text-[11px] md:text-xs text-slate-400 font-mono tracking-tight bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100 truncate max-w-[60%]">
                       {product.sku || "NO-SKU"}
                     </span>
                     <span className="text-sm md:text-base font-extrabold text-slate-900 whitespace-nowrap">
@@ -59,14 +59,14 @@ const StockGrid = ({ products = [], onSelect, currentPage, totalPages, onPageCha
                 {/* MATURED STOCK DATA SECTION */}
                 <div className="flex justify-between items-center border-t border-slate-100 pt-3 mt-auto">
                   <div className="flex flex-col">
-                    <span className="text-[9px] md:text-[10px] text-slate-400 uppercase font-bold tracking-widest">
+                    <span className="text-[11px] md:text-[11px] text-slate-400 uppercase font-bold tracking-wider">
                       Inventory Status
                     </span>
-                    <span className={`text-sm md:text-lg font-black tracking-tight ${
+                    <span className={`text-sm md:text-lg font-bold tracking-tight ${
                       totalStockCount === 0 ? 'text-red-500' : 'text-slate-800'
                     }`}>
                       {totalStockCount}
-                      <span className="text-[9px] md:text-xs ml-1 text-slate-400 font-medium lowercase">
+                      <span className="text-[11px] md:text-xs ml-1 text-slate-400 font-medium lowercase">
                         {isVariableStock ? 'variants' : 'units'}
                       </span>
                     </span>
@@ -110,7 +110,7 @@ const StockGrid = ({ products = [], onSelect, currentPage, totalPages, onPageCha
                   onClick={() => onPageChange(pageNum)} 
                   className={`min-w-[32px] md:min-w-[38px] h-8 md:h-9 px-1.5 rounded-xl font-bold text-xs md:text-sm transition-all border ${
                     isCurrent 
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-md shadow-slate-900/10' 
+                      ? 'bg-brand-500 text-white border-brand-500 shadow-sm' 
                       : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50 hover:text-slate-800'
                   }`}
                 >

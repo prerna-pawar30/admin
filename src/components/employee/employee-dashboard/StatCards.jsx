@@ -1,112 +1,81 @@
-import React from 'react';
-import { CheckCircle2, Timer, Pill, Coffee, Info } from 'lucide-react';
+import React from "react";
+import { CheckCircle2, Timer, Pill, Coffee } from "lucide-react";
 
-const cardConfigs = [
-  {
-    key: 'presentDays',
-    label: 'Present Days',
-    unit: 'd',
-    icon: CheckCircle2,
-    bg: 'bg-emerald-50',
-    iconColor: 'text-emerald-500',
-    valueColor: 'text-emerald-700',
-    border: 'border-emerald-100',
-    ring: 'ring-emerald-100',
-  },
-  {
-    key: 'totalHoursWorked',
-    label: 'Hours Worked',
-    unit: 'h',
-    icon: Timer,
-    bg: 'bg-blue-50',
-    iconColor: 'text-blue-500',
-    valueColor: 'text-blue-700',
-    border: 'border-blue-100',
-    ring: 'ring-blue-100',
-  },
-  {
-    key: 'CASUAL',
-    label: 'Casual Leave',
-    unit: 'd',
-    icon: Coffee,
-    bg: 'bg-orange-50',
-    iconColor: 'text-orange-500',
-    valueColor: 'text-orange-700',
-    border: 'border-orange-100',
-    ring: 'ring-orange-100',
-    total: 18,
-    monthlyLimit: 'Max 2d / month'
-  },
-  {
-    key: 'SICK',
-    label: 'Sick Leave',
-    unit: 'd',
-    icon: Pill,
-    bg: 'bg-rose-50',
-    iconColor: 'text-rose-500',
-    valueColor: 'text-rose-700',
-    border: 'border-rose-100',
-    ring: 'ring-rose-100',
-    total: 6,
-    monthlyLimit: 'Max 1d / month'
-  },
+// 5.32 (hours) -> "5h 19m"
+const hoursToHm = (hours) => {
+  const total = Math.round((Number(hours) || 0) * 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return h ? `${h}h ${m}m` : `${m}m`;
+};
+
+const cards = [
+  { key: "present", label: "Present days", sub: "This month", icon: CheckCircle2, tone: "emerald" },
+  { key: "hours", label: "Hours worked", sub: "This month", icon: Timer, tone: "sky" },
+  { key: "casual", label: "Casual leave", sub: "Max 2d / month", icon: Coffee, tone: "orange", total: 18 },
+  { key: "sick", label: "Sick leave", sub: "Max 1d / month", icon: Pill, tone: "rose", total: 6 },
 ];
 
-const StatCard = ({ config, value, loading }) => {
-  const Icon = config.icon;
+const TONES = {
+  emerald: { icon: "bg-emerald-50 text-emerald-600", bar: "bg-emerald-500" },
+  sky: { icon: "bg-sky-50 text-sky-600", bar: "bg-sky-500" },
+  orange: { icon: "bg-orange-50 text-orange-600", bar: "bg-orange-500" },
+  rose: { icon: "bg-rose-50 text-rose-600", bar: "bg-rose-500" },
+};
+
+const StatCard = ({ card, value, loading }) => {
+  const Icon = card.icon;
+  const tone = TONES[card.tone];
+  const used = Number(value) || 0;
+
   return (
-    <div className={`bg-white p-5 rounded-[1.5rem] border ${config.border} shadow-sm transition-all duration-200`}>
-      <div className={`w-10 h-10 rounded-xl ${config.bg} flex items-center justify-center mb-4 ring-4 ${config.ring}`}>
-        <Icon size={18} className={config.iconColor} />
-      </div>
-      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{config.label}</p>
-      {loading ? (
-        <div className="h-8 w-24 bg-slate-100 animate-pulse rounded-lg mt-1" />
-      ) : (
-        <div className="flex items-baseline gap-1">
-          <p className={`text-2xl font-black ${config.valueColor}`}>{value ?? 0}</p>
-          {config.total && <span className="text-slate-400 font-bold text-sm">/ {config.total}{config.unit}</span>}
-          {!config.total && <span className="text-sm font-bold opacity-60 ml-0.5">{config.unit}</span>}
+    <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+      <div className="flex items-start justify-between">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{card.label}</p>
+        <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${tone.icon}`}>
+          <Icon size={17} />
         </div>
+      </div>
+
+      {loading ? (
+        <div className="mt-3 h-8 w-20 animate-pulse rounded-lg bg-slate-100" />
+      ) : (
+        <p className="mt-2 text-3xl font-bold tracking-tight text-slate-800">
+          {card.key === "hours" ? hoursToHm(value) : used}
+          {card.total ? <span className="ml-1 text-sm font-bold text-slate-400">/ {card.total}d</span> : null}
+          {card.key === "present" ? <span className="ml-1 text-sm font-bold text-slate-400">days</span> : null}
+        </p>
+      )}
+
+      {card.total ? (
+        <div className="mt-3">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${Math.min(100, (used / card.total) * 100)}%` }} />
+          </div>
+          <p className="mt-1.5 text-[11px] text-slate-400">
+            {Math.max(0, card.total - used)}d left this year · {card.sub}
+          </p>
+        </div>
+      ) : (
+        <p className="mt-3 text-[11px] text-slate-400">{card.sub}</p>
       )}
     </div>
   );
 };
 
 const StatGroup = ({ stats, loading }) => {
-  // Mapping API response to Card Keys
-  const processedStats = {
-    presentDays: stats?.presentDays || 0,
-    // Format hours to 2 decimal places if it's a number
-    totalHoursWorked: typeof stats?.totalHoursWorked === 'number' 
-      ? stats.totalHoursWorked.toFixed(2) 
-      : (stats?.totalHoursWorked || 0),
-    CASUAL: stats?.leaveTypeCount?.CASUAL || 0,
-    SICK: stats?.leaveTypeCount?.SICK || 0,
+  const values = {
+    present: stats?.presentDays || 0,
+    hours: stats?.totalHoursWorked || 0,
+    casual: stats?.leaveTypeCount?.CASUAL || 0,
+    sick: stats?.leaveTypeCount?.SICK || 0,
   };
 
   return (
-    <div className="w-full space-y-6">
-      <div className="bg-white border-l-4 border-orange-500 p-4 rounded-r-2xl shadow-sm flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Info className="text-orange-500" size={20} />
-          <div>
-            <h4 className="text-sm font-bold text-slate-800">Leave Entitlements Policy</h4>
-            <p className="text-[11px] text-slate-500">CL: 18d/year | SL: 6d/year</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {cardConfigs.map((config) => (
-          <StatCard
-            key={config.key}
-            config={config}
-            value={processedStats[config.key]}
-            loading={loading}
-          />
-        ))}
-      </div>
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {cards.map((card) => (
+        <StatCard key={card.key} card={card} value={values[card.key]} loading={loading} />
+      ))}
     </div>
   );
 };

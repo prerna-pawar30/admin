@@ -1,6 +1,9 @@
+import PageHeader from "../../ui/PageHeader";
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { CareerService } from '../../../backend/ApiService';
+import { Download, UserRound } from 'lucide-react';
+import { Dialog, DialogBody, DialogButton, DialogFooter, DialogHeader } from '../../ui/Dialog';
 
 const Careerapplications = () => {
   const { jobId } = useParams();
@@ -67,34 +70,13 @@ const Careerapplications = () => {
   };
 
   return (
-    <div className="min-h-screen  p-4 md:p-10 font-sans text-slate-900">
-      <div className="max-w-6xl mx-auto">
-        
-        {/* Header Section */}
-        <header className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 mb-2">
-               <span className="h-2 w-2 rounded-full bg-orange-500 animate-pulse"></span>
-               <span className="text-xs font-bold tracking-widest text-orange-600 uppercase">Recruitment Portal</span>
-            </div>
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Applications</h1>
-            <p className="text-slate-500 font-medium">
-              Managing <span className="text-slate-800">{applications.length} candidates</span> for Job ID: 
-              <span className="ml-2 px-2 py-0.5 bg-slate-200 rounded text-xs font-mono">{jobId}</span>
-            </p>
-          </div>
-          
-          <div className="hidden md:block">
-             <div className="bg-white shadow-sm border border-slate-200 px-6 py-3 rounded-2xl flex items-center gap-4">
-                <div className="text-right">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Status</p>
-                  <p className="text-sm font-bold text-green-600">Active Pipeline</p>
-                </div>
-                <div className="h-8 w-[1px] bg-slate-200"></div>
-                <div className="text-orange-500 text-2xl font-black">{applications.length}</div>
-             </div>
-          </div>
-        </header>
+    <div className="text-slate-900">
+      <div>
+        <PageHeader
+          title="Applications"
+          badge={`${applications.length} candidate${applications.length === 1 ? "" : "s"}`}
+          description="Review and update the status of candidates for this role."
+        />
 
         {/* Content Section */}
         {loading ? (
@@ -105,7 +87,7 @@ const Careerapplications = () => {
             <p className="mt-6 text-slate-400 font-medium animate-pulse">Syncing with database...</p>
           </div>
         ) : applications.length === 0 ? (
-          <div className="bg-white rounded-3xl p-16 text-center border-2 border-dashed border-slate-200 shadow-sm">
+          <div className="bg-white rounded-2xl p-16 text-center border-2 border-dashed border-slate-200 shadow-sm">
             <div className="bg-slate-50 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-300">
               <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
             </div>
@@ -113,21 +95,21 @@ const Careerapplications = () => {
             <p className="text-slate-500 mt-1 max-w-xs mx-auto text-sm leading-relaxed">This position hasn't received any candidates. Try checking your job posting visibility.</p>
           </div>
         ) : (
-          <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50/50 border-b border-slate-200">
-                    <th className="px-8 py-5 text-[11px] uppercase tracking-[0.15em] font-black text-slate-400">Applicant Info</th>
-                    <th className="px-8 py-5 text-[11px] uppercase tracking-[0.15em] font-black text-slate-400">Experience</th>
-                    <th className="px-8 py-5 text-[11px] uppercase tracking-[0.15em] font-black text-slate-400">Application Status</th>
-                    <th className="px-8 py-5 text-[11px] uppercase tracking-[0.15em] font-black text-slate-400 text-right">Resume</th>
+                    <th className="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-slate-400">Applicant Info</th>
+                    <th className="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-slate-400">Experience</th>
+                    <th className="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-slate-400">Application Status</th>
+                    <th className="px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-slate-400 text-right">Resume</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {applications.map((app) => (
                     <tr key={app._id} className="group hover:bg-orange-50/30 transition-all duration-200">
-                      <td className="px-8 py-6">
+                      <td className="px-5 py-3.5">
                         <div className="flex items-center gap-4">
                           <div className="h-10 w-10 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600 font-bold text-sm">
                             {(app.applicant?.firstName || app.firstName || 'A').charAt(0)}
@@ -140,20 +122,20 @@ const Careerapplications = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-8 py-6">
+                      <td className="px-5 py-3.5">
                         <span className="px-3 py-1 bg-slate-100 rounded-full text-xs font-bold text-slate-600">
                           {app.applicant?.totalExperienceYears || 0 } Years Exp
                         </span>
                       </td>
                       
                       {/* --- NEW: STATUS DROPDOWN SECTION --- */}
-                      <td className="px-8 py-6">
+                      <td className="px-5 py-3.5">
                         <div className="relative inline-block w-40">
                           <select 
                             value={app.status || 'pending'}
                             disabled={updatingId === app.applicationId}
                             onChange={(e) => handleStatusChange(app.applicationId, e.target.value)}
-                            className={`w-full appearance-none px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-tight border outline-none transition-all cursor-pointer
+                            className={`w-full appearance-none px-3 py-2 rounded-xl text-[11px] font-bold uppercase tracking-tight border outline-none transition-all cursor-pointer
                               ${app.status === 'shortlisted' ? 'bg-green-50 text-green-700 border-green-200' : 
                                 app.status === 'rejected' ? 'bg-red-50 text-red-700 border-red-200' : 
                                 'bg-blue-50 text-blue-700 border-blue-200'}`}
@@ -170,7 +152,7 @@ const Careerapplications = () => {
                         </div>
                       </td>
 
-                      <td className="px-8 py-6 text-right">
+                      <td className="px-5 py-3.5 text-right">
                         <button 
                           onClick={() => handleViewDetails(app)}
                           className="inline-flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-orange-500 hover:shadow-lg hover:shadow-orange-200 transition-all active:scale-95"
@@ -187,41 +169,31 @@ const Careerapplications = () => {
           </div>
         )}
 
-        {/* --- Application Details Modal --- */}
-        {selectedApp && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 z-100">
-            <div className="bg-white rounded-[2rem] shadow-2xl max-w-4xl w-full max-h-[85vh] overflow-hidden relative flex flex-col animate-in fade-in zoom-in duration-300">
-              
-              {/* Modal Header */}
-              <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                <div>
-                  <div className="flex items-center gap-3 mb-1">
-                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">Candidate Profile</h2>
-                    {modalLoading && (
-                      <span className="flex items-center gap-1.5 px-2 py-1 bg-orange-100 text-orange-600 rounded text-[9px] font-black uppercase tracking-tighter">
-                        <div className="w-1.5 h-1.5 bg-orange-500 rounded-full animate-ping"></div>
-                        Syncing Details
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-slate-500 text-sm font-medium">Reviewing application for position {jobId}</p>
-                </div>
-                <button 
-                  onClick={() => setSelectedApp(null)}
-                  className="p-3 bg-white border border-slate-200 rounded-2xl text-slate-400 hover:text-slate-900 hover:border-slate-300 transition-all"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
-              </div>
+        {/* --- Application Details Drawer --- */}
+        <Dialog open={Boolean(selectedApp)} onClose={() => setSelectedApp(null)} variant="drawer" size="xl" label="Candidate profile">
+          {selectedApp && (
+            <>
+              <DialogHeader
+                icon={UserRound}
+                title={`${selectedApp.applicant?.firstName || selectedApp.firstName || ""} ${selectedApp.applicant?.lastName || selectedApp.lastName || ""}`.trim() || "Candidate profile"}
+                subtitle={`Application for position ${jobId}`}
+                badge={
+                  modalLoading ? (
+                    <span className="flex items-center gap-1.5 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-600">
+                      <span className="h-1.5 w-1.5 animate-ping rounded-full bg-brand-500" /> Loading
+                    </span>
+                  ) : null
+                }
+                onClose={() => setSelectedApp(null)}
+              />
 
-              {/* Modal Body */}
-              <div className="overflow-y-auto p-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+              <DialogBody>
+                <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                   
                   {/* Left Column: Personal */}
                   <div className="space-y-8">
                     <section>
-                      <h3 className="text-[11px] font-black text-orange-500 uppercase tracking-[0.2em] mb-5">Personal Information</h3>
+                      <h3 className="text-[11px] font-bold text-orange-500 uppercase tracking-wider mb-5">Personal Information</h3>
                       <div className="space-y-4">
                         <DetailItem label="Full Name" value={`${selectedApp.applicant?.firstName || selectedApp.firstName} ${selectedApp.applicant?.lastName || selectedApp.lastName}`} />
                         <DetailItem label="Email Address" value={selectedApp.applicant?.email || selectedApp.email} isEmail />
@@ -231,7 +203,7 @@ const Careerapplications = () => {
                     </section>
 
                     <section>
-                      <h3 className="text-[11px] font-black text-orange-500 uppercase tracking-[0.2em] mb-5">Online Presence</h3>
+                      <h3 className="text-[11px] font-bold text-orange-500 uppercase tracking-wider mb-5">Online Presence</h3>
                       <div className="grid grid-cols-1 gap-3">
                         {['LinkedIn', 'GitHub', 'Portfolio'].map(platform => {
                           const url = selectedApp.applicant?.[`${platform.toLowerCase()}Url`];
@@ -241,7 +213,7 @@ const Careerapplications = () => {
                               {url ? (
                                 <a href={url} target="_blank" rel="noreferrer" className="text-xs font-bold text-orange-600 hover:underline">Visit Link</a>
                               ) : (
-                                <span className="text-[10px] text-slate-400 font-bold italic">Not Linked</span>
+                                <span className="text-[11px] text-slate-400 font-bold italic">Not Linked</span>
                               )}
                             </div>
                           );
@@ -253,8 +225,8 @@ const Careerapplications = () => {
                   {/* Right Column: Professional */}
                   <div className="space-y-8">
                     <section>
-                      <h3 className="text-[11px] font-black text-orange-500 uppercase tracking-[0.2em] mb-5">Professional Summary</h3>
-                      <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 space-y-5">
+                      <h3 className="text-[11px] font-bold text-orange-500 uppercase tracking-wider mb-5">Professional Summary</h3>
+                      <div className="bg-slate-50 rounded-2xl p-4 sm:p-6 border border-slate-100 space-y-5">
                         <DetailItem label="Current Company" value={selectedApp.applicant?.currentCompany} />
                         <div className="grid grid-cols-2 gap-4">
                           <DetailItem label="Notice Period" value={`${selectedApp.applicant?.noticePeriodDays || 0} Days`} />
@@ -271,31 +243,34 @@ const Careerapplications = () => {
                 </div>
 
                 {/* Cover Letter */}
-                <div className="mt-12">
-                  <h3 className="text-[11px] font-black text-orange-500 uppercase tracking-[0.2em] mb-4">Application Note</h3>
+                <div className="mt-8">
+                  <h3 className="text-[11px] font-bold text-orange-500 uppercase tracking-wider mb-4">Application Note</h3>
                   <div className="bg-orange-50/50 p-6 rounded-2xl border border-orange-100/50">
                     <p className="text-slate-700 leading-relaxed text-sm italic font-medium">
                       "{selectedApp.coverLetter || "The candidate did not include a specific cover letter with this application."}"
                     </p>
                   </div>
                 </div>
-              </div>
+              </DialogBody>
 
-              {/* Modal Footer */}
-              <div className="p-8 border-t border-slate-100 bg-white flex justify-end">
-                <a 
-                  href={selectedApp.resume} 
-                  target="_blank" 
-                  rel="noreferrer"
-                  className="w-full md:w-auto bg-orange-500 text-white px-10 py-4 rounded-2xl font-black text-sm shadow-xl shadow-orange-200 hover:bg-orange-600 hover:-translate-y-1 transition-all flex items-center justify-center gap-3"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                  Download CV / Resume
-                </a>
-              </div>
-            </div>
-          </div>
-        )}
+              <DialogFooter>
+                <DialogButton tone="ghost" onClick={() => setSelectedApp(null)}>
+                  Close
+                </DialogButton>
+                {selectedApp.resume && (
+                  <a
+                    href={selectedApp.resume}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-600 sm:flex-none"
+                  >
+                    <Download size={16} /> Download CV
+                  </a>
+                )}
+              </DialogFooter>
+            </>
+          )}
+        </Dialog>
       </div>
     </div>
   );
@@ -304,8 +279,8 @@ const Careerapplications = () => {
 // Polished Sub-component
 const DetailItem = ({ label, value, isEmail }) => (
   <div className="group">
-    <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest mb-1.5 transition-colors group-hover:text-orange-400">{label}</p>
-    <p className={`text-sm font-bold ${isEmail ? 'text-slate-600 break-all' : 'text-slate-900'}`}>
+    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-wider mb-1.5 transition-colors group-hover:text-orange-400">{label}</p>
+    <p className={`text-sm font-bold break-words ${isEmail ? 'text-slate-600 break-all' : 'text-slate-900'}`}>
       {value || <span className="text-slate-300 font-normal italic">Not specified</span>}
     </p>
   </div>

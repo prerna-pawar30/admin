@@ -7,13 +7,13 @@ const TeamHeader = ({ totalEmployees, showingStart, showingEnd, filteredCount })
       <div className="flex items-center gap-4 mb-2">
         <div className="flex items-center gap-2 text-[#E68736]">
           <HiUserGroup size={28} />
-          <span className="font-black tracking-widest text-sm uppercase">Administration</span>
+          <span className="font-bold tracking-wider text-sm uppercase">Administration</span>
         </div>
-        <div className="bg-slate-900 text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter">
+        <div className="bg-slate-900 text-white px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-tight">
           Total: {totalEmployees}
         </div>
       </div>
-      <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tighter">
+      <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
         Employee <span className="text-[#E68736]">Roster</span>
       </h1>
       <p className="text-slate-500 font-medium text-sm">

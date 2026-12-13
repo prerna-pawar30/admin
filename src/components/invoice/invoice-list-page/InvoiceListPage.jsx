@@ -1,5 +1,6 @@
 /* eslint-disable no-empty */
 /* eslint-disable no-unused-vars */
+import PageHeader from "../../ui/PageHeader";
 import React, { useEffect, useState, useMemo } from "react";
 import { InvoiceService } from "../../../backend/ApiService.js";
 import { Plus, Loader2, Search as SearchIcon, ChevronRight } from "lucide-react";
@@ -661,46 +662,33 @@ const handleDownloadCustomerReport = async (user) => {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <Loader2 className="animate-spin text-orange-500 mb-2" size={40} />
-        <p className="text-gray-500 font-medium">Loading Database...</p>
+        <Loader2 className="animate-spin text-brand-500 mb-2" size={32} />
+        <p className="text-sm text-slate-500">Loading invoices…</p>
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 min-h-screen bg-gray-50/50">
-      <div className="max-w-7xl mx-auto">
-
-        {/* ── Header ── */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">Customer Invoices</h1>
-            <p className="text-gray-500 text-sm">
-              Manage billing records
-              {totalItems > 0 && (
-                <span className="ml-2 text-orange-500 font-semibold">({totalItems} total)</span>
-              )}
-            </p>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center gap-3 flex-wrap">
-            {/* ── Excel Export ── */}
-            <MonthYearExcelExport
-              fetchInvoices={InvoiceService.getInvoicesByMonthYear}
-            />
-
-            {/* ── Create Invoice ── */}
-            <button
-              onClick={() => navigate("/sales/create-invoice")}
-              className="flex items-center gap-2 bg-orange-500 text-white px-6 py-2.5 rounded-xl
-                         hover:bg-orange-600 transition-all font-semibold shadow-lg active:scale-95"
-            >
-              <Plus size={20} />
-              Create New Invoice
-            </button>
-          </div>
-        </div>
+    <div>
+      <div>
+        <PageHeader
+          title="Invoices"
+          badge={totalItems > 0 ? `${totalItems} total` : undefined}
+          description="Billing records grouped by customer."
+          actions={
+            <>
+              <MonthYearExcelExport fetchInvoices={InvoiceService.getInvoicesByMonthYear} />
+              <button
+                type="button"
+                onClick={() => navigate("/sales/create-invoice")}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-600"
+              >
+                <Plus size={16} strokeWidth={2.5} />
+                New invoice
+              </button>
+            </>
+          }
+        />
 
         {/* ── Search ── */}
         <InvoiceSearch searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
@@ -741,7 +729,7 @@ const handleDownloadCustomerReport = async (user) => {
               />
             ))
           ) : (
-            <div className="bg-white p-20 text-center rounded-3xl border border-dashed border-gray-200">
+            <div className="bg-white p-20 text-center rounded-2xl border border-dashed border-gray-200">
               <SearchIcon className="mx-auto text-gray-300 mb-4" size={48} />
               <p className="text-gray-400 font-medium">
                 No customers found matching your search.

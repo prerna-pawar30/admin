@@ -2,7 +2,16 @@ export const SEGMENT_LABELS = {
   "": "Home",
   dashboard: "Dashboard",
   products: "Products",
-  add: "Add Product",
+  add: "Add New",
+  "add-blog": "Add Blog",
+  blogs: "Blogs",
+  career: "Careers",
+  jobs: "Job Listings",
+  "invoice-list": "Invoices",
+  "create-invoice": "Create Invoice",
+  reviews: "Product Reviews",
+  testimonials: "Testimonials",
+  scanbridge: "ScanBridge",
   "best-selling": "Best Selling",
   stock: "Stock Control",
   categories: "Categories",
@@ -24,6 +33,14 @@ export const SEGMENT_LABELS = {
   videos: "Videos",
   profile: "Profile",
   "change-password": "Change Password",
+  payroll: "Payroll",
+  "my-salary": "My Salary",
+  "company-documents": "Company Documents",
+  holidays: "Holidays",
+  "team-leaves": "Team Leave Calendar",
+  "tasks-assign": "Task Management",
+  "my-tasks": "My Tasks",
+  edit: "Edit Information",
 };
 
 export const BREADCRUMB_OMIT_SEGMENTS = new Set([
@@ -43,7 +60,17 @@ const formatSegment = (segment) => {
     .join(" ");
 };
 
-export function labelForSegment(segment) {
+const ADD_LABELS = {
+  products: "Add Product",
+  categories: "Add Category",
+  brands: "Add Brand",
+  banners: "Add Banner",
+  videos: "Add Video",
+};
+
+export function labelForSegment(segment, previous) {
+  if (segment === "add" && ADD_LABELS[previous]) return ADD_LABELS[previous];
+
   if (SEGMENT_LABELS[segment]) {
     return SEGMENT_LABELS[segment];
   }

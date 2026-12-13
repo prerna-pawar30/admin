@@ -72,19 +72,19 @@ const NotificationItem = ({ type, title, desc, time }) => {
       {/* Content */}
       <div className="flex-1 pb-4 last:pb-0">
         <div className="flex justify-between items-start gap-2 mb-0.5">
-          <p className="text-[11px] font-black uppercase tracking-wide text-slate-200 leading-tight">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-200 leading-tight">
             {title}
           </p>
-          <span className="text-[9px] text-slate-500 font-medium shrink-0 mt-0.5">{time}</span>
+          <span className="text-[11px] text-slate-500 font-medium shrink-0 mt-0.5">{time}</span>
         </div>
-        <p className="text-[10px] text-slate-400 leading-relaxed">{desc}</p>
+        <p className="text-[11px] text-slate-400 leading-relaxed">{desc}</p>
       </div>
     </div>
   );
 };
 
 const ActivitySidebar = ({ activities = sampleActivities }) => (
-  <div className="bg-slate-900 rounded-[2rem] p-6 sm:p-8 text-white h-full flex flex-col">
+  <div className="bg-slate-900 rounded-2xl p-6 sm:p-8 text-white h-full flex flex-col">
     
     {/* Header */}
     <div className="flex items-center justify-between mb-6">
@@ -92,12 +92,12 @@ const ActivitySidebar = ({ activities = sampleActivities }) => (
         <div className="w-8 h-8 rounded-xl bg-orange-500/20 flex items-center justify-center">
           <Bell size={15} className="text-orange-400" />
         </div>
-        <h3 className="font-black text-[11px] uppercase tracking-[0.15em] text-slate-200">
+        <h3 className="font-bold text-[11px] uppercase tracking-wider text-slate-200">
           Activity Center
         </h3>
       </div>
       {activities.length > 0 && (
-        <span className="text-[9px] font-bold bg-orange-500 text-white px-2 py-0.5 rounded-full">
+        <span className="text-[11px] font-bold bg-orange-500 text-white px-2 py-0.5 rounded-full">
           {activities.length}
         </span>
       )}
@@ -119,7 +119,7 @@ const ActivitySidebar = ({ activities = sampleActivities }) => (
 
     {/* Footer */}
     <div className="mt-4 pt-4 border-t border-white/5">
-      <button className="w-full text-[10px] font-bold text-slate-500 hover:text-slate-300 uppercase tracking-widest transition-colors text-center">
+      <button className="w-full text-[11px] font-bold text-slate-500 hover:text-slate-300 uppercase tracking-wider transition-colors text-center">
         View All Activity →
       </button>
     </div>

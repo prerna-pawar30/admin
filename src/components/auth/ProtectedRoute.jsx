@@ -9,7 +9,7 @@ const ProtectedRoute = ({ children, allowedRoles, isAppLoading }) => {
   // 1. Wait! Don't redirect yet if we are still checking the session
 if (isAppLoading) {
   return (
-    <div className="flex h-screen items-center justify-center bg-[#F8FAFC]">
+    <div className="flex h-screen items-center justify-center bg-surface">
       <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#E68736]"></div>
     </div>
   );

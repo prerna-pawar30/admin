@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import PageHeader from "../ui/PageHeader";
 import React, { useState } from "react";
 import { Upload, ArrowLeft, Link2, Tag, Hash, Eye, EyeOff, CheckCircle2, Megaphone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -12,11 +13,11 @@ import DropdownGroup from "../../components/ui/DropdownGroup"; // Adjust path as
 const Field = ({ label, hint, icon: Icon, children }) => (
   <div className="space-y-2 overflow-visible">
     <div className="flex items-center justify-between">
-      <label className="flex items-center gap-2 text-[11px] font-black text-slate-500 uppercase tracking-[0.18em]">
+      <label className="flex items-center gap-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
         {Icon && <Icon size={11} className="text-[#E68736]" />}
         {label}
       </label>
-      {hint && <span className="text-[10px] text-slate-400 font-medium">{hint}</span>}
+      {hint && <span className="text-[11px] text-slate-400 font-medium">{hint}</span>}
     </div>
     {children}
   </div>
@@ -28,19 +29,19 @@ const NumberStepper = ({ value, onChange }) => (
     <button
       type="button"
       onClick={() => onChange(Math.max(1, Number(value) - 1))}
-      className="px-4 py-3.5 text-slate-400 hover:text-[#E68736] hover:bg-orange-50 font-black text-lg transition-all select-none"
+      className="px-4 py-3.5 text-slate-400 hover:text-[#E68736] hover:bg-orange-50 font-bold text-lg transition-all select-none"
     >−</button>
     <input
       value={value}
       onChange={e => onChange(Math.max(1, Number(e.target.value)))}
       onWheel={e => e.target.blur()}   
-      className="flex-1 text-center text-[14px] font-black text-slate-800 outline-none border-none bg-transparent py-3.5"
+      className="flex-1 text-center text-[14px] font-bold text-slate-800 outline-none border-none bg-transparent py-3.5"
       min="1"
     />
     <button
       type="button"
       onClick={() => onChange(Number(value) + 1)}
-      className="px-4 py-3.5 text-slate-400 hover:text-[#E68736] hover:bg-orange-50 font-black text-lg transition-all select-none"
+      className="px-4 py-3.5 text-slate-400 hover:text-[#E68736] hover:bg-orange-50 font-bold text-lg transition-all select-none"
     >+</button>
   </div>
 );
@@ -58,7 +59,7 @@ const StatusToggle = ({ value, onChange }) => (
         onClick={() => onChange(val)}
         className={`
           flex-1 flex items-center justify-center gap-2 py-3 rounded-xl
-          text-[11px] font-black uppercase tracking-wider transition-all duration-200
+          text-[11px] font-bold uppercase tracking-wider transition-all duration-200
           ${value === val
             ? val === "active"
               ? "bg-[#E68736] text-white shadow-md shadow-orange-200"
@@ -161,25 +162,15 @@ const AddBannerForm = () => {
   }));
 
   return (
-    <div className="min-h-screen py-10 px-4 font-sans overflow-visible">
-      <div className="max-w-4xl mx-auto overflow-visible">
-
-        {/* ── Page Title ── */}
-        <div className="flex items-center gap-4 mb-8">
-          <div className="w-11 h-11 bg-[#E68736] rounded-2xl flex items-center justify-center shadow-lg shadow-orange-200">
-            <Megaphone size={20} className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">New Promotional Banner</h1>
-            <p className="text-slate-400 text-xs font-semibold mt-0.5">Upload an image and configure where it links</p>
-          </div>
-        </div>
+    <div className="overflow-visible">
+      <div className="max-w-5xl overflow-visible">
+        <PageHeader icon={Megaphone} title="Add Banner" description="Upload an image and choose where it links to." />
 
         {/* Form elements configuration - added overflow-visible */}
         <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 overflow-visible items-start">
 
           {/* ── LEFT: Image Upload ── */}
-          <div className="bg-white rounded-[28px] border-2 border-dashed border-slate-200 overflow-hidden transition-all duration-300 sticky top-6"
+          <div className="bg-white rounded-2xl border-2 border-dashed border-slate-200 overflow-hidden transition-all duration-300 lg:sticky lg:top-24"
             style={{ borderColor: dragOver ? "#E68736" : preview ? "#E68736" : undefined,
                      background: dragOver ? "rgba(230,135,54,0.03)" : undefined }}
             onDragOver={e => { e.preventDefault(); setDragOver(true); }}
@@ -189,12 +180,12 @@ const AddBannerForm = () => {
             <label className="relative flex flex-col items-center justify-center min-h-[360px] cursor-pointer group">
               {preview ? (
                 <>
-                  <img src={preview} alt="Preview" className="w-full h-full object-cover absolute inset-0 rounded-[26px]" />
-                  <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-all rounded-[26px] flex flex-col items-center justify-center gap-3">
+                  <img src={preview} alt="Preview" className="w-full h-full object-cover absolute inset-0 rounded-[14px]" />
+                  <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-all rounded-[14px] flex flex-col items-center justify-center gap-3">
                     <div className="w-12 h-12 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center">
                       <Upload size={20} className="text-white" />
                     </div>
-                    <p className="text-white font-black text-sm">Replace Image</p>
+                    <p className="text-white font-bold text-sm">Replace Image</p>
                     <p className="text-white/60 text-xs">Click or drag a new file</p>
                   </div>
                   {/* Checkmark badge */}
@@ -204,16 +195,16 @@ const AddBannerForm = () => {
                 </>
               ) : (
                 <div className="flex flex-col items-center gap-4 p-10 text-center">
-                  <div className={`w-16 h-16 rounded-3xl flex items-center justify-center transition-all ${dragOver ? "bg-orange-100 scale-110" : "bg-slate-50"} border-2 border-dashed ${dragOver ? "border-[#E68736]" : "border-slate-200"}`}>
+                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-all ${dragOver ? "bg-orange-100 scale-110" : "bg-slate-50"} border-2 border-dashed ${dragOver ? "border-[#E68736]" : "border-slate-200"}`}>
                     <Upload size={26} className={dragOver ? "text-[#E68736]" : "text-slate-300"} />
                   </div>
                   <div>
-                    <p className="text-sm font-black text-slate-700">
+                    <p className="text-sm font-bold text-slate-700">
                       {dragOver ? "Drop it here!" : "Drag & drop or click to upload"}
                     </p>
                     <p className="text-xs text-slate-400 mt-1.5 font-medium">PNG, JPG, WEBP • Recommended: 1920 × 600px</p>
                   </div>
-                  <span className="px-5 py-2.5 bg-orange-50 border border-orange-200 text-[#E68736] rounded-full text-[11px] font-black uppercase tracking-wider hover:bg-[#E68736] hover:text-white transition-all">
+                  <span className="px-5 py-2.5 bg-orange-50 border border-orange-200 text-[#E68736] rounded-full text-[11px] font-bold uppercase tracking-wider hover:bg-[#E68736] hover:text-white transition-all">
                     Browse Files
                   </span>
                 </div>
@@ -227,7 +218,7 @@ const AddBannerForm = () => {
 
             {/* Link Destination - Added relative z-[20] and overflow-visible */}
             <div className="bg-white rounded-[28px] p-6 border border-slate-100 shadow-sm space-y-5 relative z-[20] overflow-visible">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
+              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
                 <Link2 size={10} className="text-[#E68736]" /> Link Configuration
               </p>
 
@@ -272,7 +263,7 @@ const AddBannerForm = () => {
 
             {/* Display Settings - Kept on lower z-index block context relative layer */}
             <div className="bg-white rounded-[28px] p-6 border border-slate-100 shadow-sm space-y-5 relative z-[10]">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Display Settings</p>
+              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Display Settings</p>
 
               <Field label="Display Order" hint="Lower = higher priority" icon={Hash}>
                 <NumberStepper
@@ -295,10 +286,10 @@ const AddBannerForm = () => {
                 type="submit"
                 disabled={loading || !isComplete}
                 className={`
-                  w-full py-4 rounded-2xl font-black text-[13px] uppercase tracking-[0.15em]
+                  w-full py-4 rounded-2xl font-bold text-[13px] uppercase tracking-wider
                   transition-all duration-200 flex items-center justify-center gap-2.5
                   ${isComplete && !loading
-                    ? "bg-[#E68736] text-white shadow-xl shadow-orange-200/60 hover:bg-[#d17a31] hover:-translate-y-0.5 active:translate-y-0 active:shadow-md"
+                    ? "bg-[#E68736] text-white shadow-sm hover:bg-[#d17a31] hover:-translate-y-0.5 active:translate-y-0 active:shadow-md"
                     : "bg-slate-100 text-slate-400 cursor-not-allowed"
                   }
                 `}
@@ -317,7 +308,7 @@ const AddBannerForm = () => {
               </button>
 
               {!isComplete && !loading && (
-                <p className="text-center text-[10px] text-slate-400 font-semibold mt-3">
+                <p className="text-center text-[11px] text-slate-400 font-semibold mt-3">
                   Complete all fields above to publish
                 </p>
               )}

@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import PageHeader from "../ui/PageHeader";
 import { useState } from "react";
 import { BrandService } from "../../backend/ApiService";
 import Swal from "sweetalert2";
@@ -97,30 +98,21 @@ export default function AddBrand() {
   };
 
   return (
-    <div className="min-h-screen px-4 py-8 sm:py-12 lg:py-12">
-      <div className="max-w-2xl mx-auto">
-        
-        {/* Page Header Layout */}
-        <div className="mb-8 text-left">
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight">
-            Add New <span className="text-[#E68736]">Brand Identity</span>
-          </h1>
-          <p className="text-slate-400 text-[10px] font-bold uppercase tracking-[0.15em] mt-1.5">
-            Configure metadata profile documentation rulesets for a fresh catalog vendor
-          </p>
-        </div>
+    <div>
+      <div className="max-w-3xl">
+        <PageHeader title="Add Brand" description="Add a brand with its logo and any product documents (ZIP or PDF)." />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           
           {/* Section 1: Brand Info Card Profile Component */}
-          <div className="bg-white rounded-2xl border border-orange-100 shadow-xl shadow-slate-100/40 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center gap-3 bg-white">
               <div className="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center flex-shrink-0">
                 <PackagePlus size={15} className="text-[#E68736]" />
               </div>
               <div>
-                <h2 className="text-sm font-black text-slate-800 tracking-tight">Brand Profile Identity</h2>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Core Name & Visual Logo</p>
+                <h2 className="text-sm font-bold text-slate-800 tracking-tight">Brand details</h2>
+                <p className="mt-0.5 text-xs text-slate-500">Name and logo</p>
               </div>
             </div>
 
@@ -129,7 +121,7 @@ export default function AddBrand() {
                 
                 {/* Inputs: Brand Name Text Input field wrapper */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Brand Name Descriptor</label>
+                  <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider ml-0.5">Brand name</label>
                   <input
                     type="text"
                     value={Name}
@@ -142,11 +134,11 @@ export default function AddBrand() {
 
                 {/* Inputs: Logo Binary File system selector wrapper frame element */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Brand Logo Graphic</label>
+                  <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider ml-0.5">Logo</label>
                   <label className="flex items-center gap-3 w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-[#E68736] hover:bg-orange-50/10 transition-all group overflow-hidden">
                     <ImagePlus size={15} className="text-slate-400 group-hover:text-[#E68736] flex-shrink-0 transition-colors" />
                     <span className="text-xs font-semibold text-slate-400 group-hover:text-[#E68736] transition-colors truncate">
-                      {logoFile ? logoFile.name : "Choose profile vector/image"}
+                      {logoFile ? logoFile.name : "Choose an image…"}
                     </span>
                     <input type="file" accept="image/*" onChange={handleLogoChange} className="hidden" />
                   </label>
@@ -163,7 +155,7 @@ export default function AddBrand() {
                       type="button"
                       onClick={() => { setPreviewImg(""); setLogoFile(null); }}
                       className="absolute -top-2 -right-2 w-6 h-6 bg-white border border-slate-200 text-slate-400 hover:text-rose-500 rounded-full flex items-center justify-center shadow-md hover:border-rose-100 hover:bg-rose-50/50 transition-all"
-                      title="Remove graphic asset"
+                      title="Remove logo"
                     >
                       <HiX size={12} />
                     </button>
@@ -174,23 +166,23 @@ export default function AddBrand() {
           </div>
 
           {/* Section 2: Library Documentation Dynamic Grid Fields Array Wrapper */}
-         <div className="bg-white rounded-2xl border border-orange-100 shadow-xl shadow-slate-100/40 overflow-visible">
+         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-visible">
   <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
     <div className="flex items-center gap-3">
       <div className="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center flex-shrink-0">
         <HiCloudUpload size={15} className="text-slate-500" />
       </div>
       <div>
-        <h2 className="text-sm font-black text-slate-800 tracking-tight">System Library Documents</h2>
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Complementary compressed ZIP / PDF specification manuals</p>
+        <h2 className="text-sm font-bold text-slate-800 tracking-tight">Documents</h2>
+        <p className="mt-0.5 text-xs text-slate-500">Catalogues, manuals or spec sheets (ZIP / PDF)</p>
       </div>
     </div>
     <button
       type="button"
       onClick={addFileRow}
-      className="flex items-center gap-1 bg-slate-900 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all active:scale-[0.97]"
+      className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
     >
-      <HiPlus size={12} strokeWidth={2} /> Add Row
+      <HiPlus size={12} strokeWidth={2} /> Add file
     </button>
   </div>
 
@@ -206,7 +198,7 @@ export default function AddBrand() {
         {/* Integrated Custom Dropdown Component */}
         <div className="w-full sm:flex-1">
           <DropdownGroup
-            label="Classification Scope"
+            label="Document type"
             options={dropdownCategories}
             value={item.categoryId}
             onChange={(value) => updateFileRow(index, "categoryId", value)}
@@ -215,11 +207,11 @@ export default function AddBrand() {
 
         {/* Associated documentation attachment input file upload handler target field entry row */}
         <div className="w-full sm:flex-1 flex flex-col gap-1.5">
-          <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-0.5">Asset Payload (ZIP/PDF)</label>
+          <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider ml-0.5">File (ZIP / PDF)</label>
           <label className="flex items-center gap-2 px-3 py-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-[#E68736] transition-all group/file overflow-hidden">
             <HiCloudUpload size={15} className="text-slate-400 group-hover/file:text-[#E68736] flex-shrink-0" />
             <span className="text-[11px] font-semibold text-slate-400 truncate">
-              {item.file ? item.file.name : "Choose system document asset"}
+              {item.file ? item.file.name : "Choose a file…"}
             </span>
             <input type="file" accept=".zip,.pdf" onChange={(e) => updateFileRow(index, "file", e.target.files[0])} className="hidden" />
           </label>
@@ -231,7 +223,7 @@ export default function AddBrand() {
             type="button"
             onClick={() => removeFileRow(index)}
             className="w-9 h-9 flex items-center justify-center bg-white border border-slate-200 rounded-xl text-slate-400 hover:text-rose-500 hover:border-rose-200 hover:bg-rose-50/40 transition-all flex-shrink-0 sm:mb-0.5 shadow-sm"
-            title="Discard attachment allocation array element row"
+            title="Remove row"
           >
             <HiX size={14} />
           </button>
@@ -245,9 +237,9 @@ export default function AddBrand() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-xl text-white font-bold text-xs uppercase tracking-widest transition-all active:scale-[0.99] shadow-lg shadow-orange-500/10 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none bg-[#E68736] hover:bg-[#cf6e2e]"
+            className="w-full sm:w-auto sm:min-w-[180px] sm:ml-auto sm:block py-3 px-6 rounded-xl text-white font-semibold text-sm transition-all active:scale-[0.99] shadow-lg shadow-orange-500/10 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none bg-[#E68736] hover:bg-[#cf6e2e]"
           >
-            {loading ? "Constructing Brand Parameters..." : "Commit & Save Corporate Identity"}
+            {loading ? "Saving…" : "Save brand"}
           </button>
 
         </form>

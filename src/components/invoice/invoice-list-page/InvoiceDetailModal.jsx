@@ -1,189 +1,193 @@
-import React, { useEffect } from "react";
-import { X, User, Building, FileText } from "lucide-react";
+import React from "react";
+import { User, Building, FileText, Truck, Landmark } from "lucide-react";
+import { Dialog, DialogBody, DialogHeader } from "../../ui/Dialog";
+
+const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
+const date = (value) => (value ? new Date(value).toLocaleDateString("en-IN") : "N/A");
+
+const InfoTile = ({ label, children }) => (
+  <div className="min-w-0">
+    <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">{label}</span>
+    <div className="mt-1 break-words text-sm font-semibold text-slate-800">{children}</div>
+  </div>
+);
+
+const Card = ({ icon, title, children }) => {
+  const IconComponent = icon;
+  return (
+  <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+    <h4 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+      <IconComponent size={15} className="text-slate-400" /> {title}
+    </h4>
+    {children}
+  </div>
+  );
+};
 
 const InvoiceDetailModal = ({ invoice, isOpen, onClose }) => {
-  // Prevent background scrolling when modal is open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => { document.body.style.overflow = 'unset'; };
-  }, [isOpen]);
-
   if (!isOpen || !invoice) return null;
 
+  const isPaid = invoice.status === "issued" || invoice.status === "paid";
+
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity"
-      onClick={onClose} // Clicking the background layout shade closes it
-    >
-      {/* Modal Card */}
-      <div 
-        className="bg-white w-full max-w-3xl max-h-[85vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-all transform scale-100 py-10"
-        onClick={(e) => e.stopPropagation()} // Prevents closing when clicking inside the card
-      >
-        
-        {/* Modal Header */}
-        <div className="p-5 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-          <div>
-            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              <FileText className="text-orange-500" size={22} />
-              Invoice {invoice.invoiceNumber || "N/A"}
-            </h2>
-            <p className="text-xs text-gray-500 mt-1">ID: {invoice._id}</p>
-          </div>
-          <button 
-            onClick={onClose} 
-            className="p-2 hover:bg-gray-200 text-gray-400 hover:text-gray-600 rounded-full transition-colors"
+    <Dialog open onClose={onClose} size="xl" label={`Invoice ${invoice.invoiceNumber || ""}`}>
+      <DialogHeader
+        icon={FileText}
+        title={`Invoice #${invoice.invoiceNumber || "N/A"}`}
+        subtitle={<span className="font-mono">ID: {invoice._id}</span>}
+        badge={
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
+              isPaid ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+            }`}
           >
-            <X size={20} />
-          </button>
+            {invoice.status}
+          </span>
+        }
+        onClose={onClose}
+      />
+
+      <DialogBody className="space-y-5 text-sm text-slate-600">
+        <div className="grid grid-cols-2 gap-4 rounded-2xl border border-brand-100 bg-brand-50/50 p-4 sm:grid-cols-4">
+          <InfoTile label="Invoice date">{date(invoice.invoiceDate)}</InfoTile>
+          <InfoTile label="Due date">{date(invoice.dueDate)}</InfoTile>
+          <InfoTile label="Rep. person">{invoice.customerServiceRep || "N/A"}</InfoTile>
+          <InfoTile label="Order no.">{invoice.orderNumber || "N/A"}</InfoTile>
         </div>
 
-        {/* Modal Content (Scrollable) */}
-        <div className="p-6 overflow-y-auto space-y-6 text-sm text-gray-600">
-          
-          {/* Status Badge & General Info */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-orange-50/40 p-4 rounded-xl border border-orange-100/50">
-            <div>
-              <span className="text-xs text-gray-400 block">Status</span>
-              <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold capitalize mt-1 ${
-                invoice.status === 'issued' || invoice.status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
-              }`}>
-                {invoice.status}
-              </span>
-            </div>
-            <div>
-              <span className="text-xs text-gray-400 block">Invoice Date</span>
-              <p className="font-medium text-gray-800 mt-1">
-                {invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString('en-IN') : 'N/A'}
-              </p>
-            </div>
-            <div>
-              <span className="text-xs text-gray-400 block">Due Date</span>
-              <p className="font-medium text-gray-800 mt-1">
-                {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString('en-IN') : 'N/A'}
-              </p>
-            </div>
-            <div>
-              <span className="text-xs text-gray-400 block">Rep. Person</span>
-              <p className="font-medium text-gray-800 mt-1">{invoice.customerServiceRep || 'N/A'}</p>
-            </div>
-          </div>
-
-          {/* Seller vs Buyer Address Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Seller */}
-            {invoice.seller && (
-              <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
-                <h4 className="font-bold text-gray-800 mb-2 flex items-center gap-1.5">
-                  <Building size={16} className="text-gray-400" /> Seller Details
-                </h4>
-                <p className="font-semibold text-gray-900">{invoice.seller.companyName}</p>
-                <p className="text-xs text-gray-500 mt-1 leading-relaxed">{invoice.seller.address}</p>
-                <p className="text-xs mt-2"><strong>GSTIN:</strong> {invoice.seller.gstin}</p>
-                <p className="text-xs"><strong>Email:</strong> {invoice.seller.email}</p>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {invoice.seller && (
+            <Card icon={Building} title="Seller">
+              <p className="break-words font-semibold text-slate-900">{invoice.seller.companyName}</p>
+              <p className="mt-1 break-words text-xs leading-relaxed text-slate-500">{invoice.seller.address}</p>
+              <div className="mt-3 space-y-0.5 break-words text-xs">
+                <p>
+                  <span className="font-semibold text-slate-700">GSTIN:</span> {invoice.seller.gstin}
+                </p>
+                <p>
+                  <span className="font-semibold text-slate-700">Email:</span> {invoice.seller.email}
+                </p>
               </div>
-            )}
-
-            {/* Bill To */}
-            {invoice.billTo && (
-              <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
-                <h4 className="font-bold text-gray-800 mb-2 flex items-center gap-1.5">
-                  <User size={16} className="text-gray-400" /> Billed To
-                </h4>
-                <p className="font-semibold text-gray-900 capitalize">{invoice.billTo.companyName}</p>
-                <p className="text-xs text-gray-500 mt-1 leading-relaxed">{invoice.billTo.address}</p>
-                <p className="text-xs mt-2"><strong>Contact:</strong> {invoice.billTo.contactPerson} ({invoice.billTo.contactNumber})</p>
-                {invoice.billTo.gstin && <p className="text-xs"><strong>GSTIN:</strong> {invoice.billTo.gstin}</p>}
+            </Card>
+          )}
+          {invoice.billTo && (
+            <Card icon={User} title="Billed to">
+              <p className="break-words font-semibold capitalize text-slate-900">{invoice.billTo.companyName}</p>
+              <p className="mt-1 break-words text-xs leading-relaxed text-slate-500">{invoice.billTo.address}</p>
+              <div className="mt-3 space-y-0.5 break-words text-xs">
+                <p>
+                  <span className="font-semibold text-slate-700">Contact:</span> {invoice.billTo.contactPerson} ({invoice.billTo.contactNumber})
+                </p>
+                {invoice.billTo.gstin && (
+                  <p>
+                    <span className="font-semibold text-slate-700">GSTIN:</span> {invoice.billTo.gstin}
+                  </p>
+                )}
               </div>
-            )}
-          </div>
+            </Card>
+          )}
+        </div>
 
-          {/* Logistics Data */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs border-y border-gray-100 py-3">
-            <div><strong>Order No:</strong> {invoice.orderNumber || 'N/A'}</div>
-            <div><strong>Terms of Delivery:</strong> {invoice.termsOfDelivery || 'N/A'}</div>
-            <div><strong>Shipping:</strong> {invoice.shippingCondition || 'N/A'}</div>
-            <div><strong>Payment Terms:</strong> {invoice.paymentTerms || 'N/A'}</div>
+        <Card icon={Truck} title="Logistics">
+          <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+            <InfoTile label="Terms of delivery">{invoice.termsOfDelivery || "N/A"}</InfoTile>
+            <InfoTile label="Shipping">{invoice.shippingCondition || "N/A"}</InfoTile>
+            <InfoTile label="Payment terms">{invoice.paymentTerms || "N/A"}</InfoTile>
           </div>
+        </Card>
 
-          {/* Items Table */}
-          {invoice.items && invoice.items.length > 0 && (
-            <div>
-              <h4 className="font-bold text-gray-800 mb-2">Itemized Breakdown</h4>
-              <div className="overflow-x-auto border border-gray-100 rounded-xl">
-                <table className="w-full text-left border-collapse">
-                  <thead className="bg-gray-50 text-xs font-semibold text-gray-600 border-b border-gray-100">
-                    <tr>
-                      <th className="p-3">Art No.</th>
-                      <th className="p-3">Description</th>
-                      <th className="p-3 text-right">Qty</th>
-                      <th className="p-3 text-right">Price</th>
-                      <th className="p-3 text-right">Tax</th>
-                      <th className="p-3 text-right">Total</th>
+        {invoice.items?.length > 0 && (
+          <div>
+            <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Items ({invoice.items.length})</h4>
+
+            {/* Phones: one card per item, no sideways scroll. */}
+            <ul className="space-y-2 md:hidden">
+              {invoice.items.map((item, index) => (
+                <li key={item.itemId || index} className="rounded-xl border border-slate-200 p-3 text-xs">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 break-words font-semibold text-slate-800">{item.description}</p>
+                    <p className="shrink-0 font-bold text-slate-900">{money(item.totalAmount)}</p>
+                  </div>
+                  <p className="mt-1 text-slate-500">
+                    Art {item.articleNo} · {item.qty} × {money(item.price)} · GST {item.gstPercent}% ({money(item.gstAmount)})
+                  </p>
+                </li>
+              ))}
+            </ul>
+
+            <div className="hidden overflow-hidden rounded-xl border border-slate-200 md:block">
+              <table className="w-full table-fixed border-collapse text-left">
+                <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="w-[14%] p-3">Art no.</th>
+                    <th className="p-3">Description</th>
+                    <th className="w-[8%] p-3 text-right">Qty</th>
+                    <th className="w-[14%] p-3 text-right">Price</th>
+                    <th className="w-[16%] p-3 text-right">Tax</th>
+                    <th className="w-[15%] p-3 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {invoice.items.map((item, index) => (
+                    <tr key={item.itemId || index} className="hover:bg-slate-50/60">
+                      <td className="break-words p-3 font-medium text-slate-700">{item.articleNo}</td>
+                      <td className="break-words p-3 text-slate-800">{item.description}</td>
+                      <td className="p-3 text-right">{item.qty}</td>
+                      <td className="p-3 text-right">{money(item.price)}</td>
+                      <td className="p-3 text-right">
+                        {item.gstPercent}% ({money(item.gstAmount)})
+                      </td>
+                      <td className="p-3 text-right font-semibold text-slate-900">{money(item.totalAmount)}</td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 text-xs">
-                    {invoice.items.map((item, index) => (
-                      <tr key={item.itemId || index} className="hover:bg-gray-50/50">
-                        <td className="p-3 font-medium text-gray-700">{item.articleNo}</td>
-                        <td className="p-3 text-gray-800">{item.description}</td>
-                        <td className="p-3 text-right">{item.qty}</td>
-                        <td className="p-3 text-right">₹{item.price?.toLocaleString('en-IN')}</td>
-                        <td className="p-3 text-right">{item.gstPercent}% (₹{item.gstAmount})</td>
-                        <td className="p-3 text-right font-semibold text-gray-900">₹{item.totalAmount?.toLocaleString('en-IN')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {invoice.bankDetails ? (
+            <Card icon={Landmark} title="Bank details">
+              <div className="space-y-1 break-words text-xs">
+                <p>
+                  <span className="font-semibold text-slate-700">Holder:</span> {invoice.bankDetails.holderName}
+                </p>
+                <p>
+                  <span className="font-semibold text-slate-700">A/C no:</span> {invoice.bankDetails.accountNo} ({invoice.bankDetails.accountType})
+                </p>
+                <p>
+                  <span className="font-semibold text-slate-700">IFSC:</span> {invoice.bankDetails.ifscCode}
+                </p>
+              </div>
+            </Card>
+          ) : (
+            <span className="hidden md:block" />
           )}
 
-          {/* Financial Calculation Summary Block */}
           {invoice.summary && (
-            <div className="flex flex-col items-end pt-2">
-              <div className="w-full sm:w-72 space-y-2 border-t border-gray-100 pt-4 text-xs">
-                <div className="flex justify-between text-gray-500">
-                  <span>Gross Value:</span>
-                  <span>₹{invoice.summary.totalGrossValue?.toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex justify-between text-gray-500">
-                  <span>Total Tax:</span>
-                  <span>₹{invoice.summary.totalTax?.toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex justify-between text-base font-bold text-gray-900 border-t border-gray-100 pt-2">
-                  <span>Grand Total:</span>
-                  <span className="text-orange-600">₹{invoice.summary.totalPayAmount?.toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex justify-between text-xs text-green-600 font-medium">
-                  <span>Paid Amount:</span>
-                  <span>₹{invoice.summary.paidAmount?.toLocaleString('en-IN')}</span>
-                </div>
+            <div className="rounded-2xl bg-slate-900 p-4 text-xs text-slate-300">
+              <div className="flex justify-between py-1">
+                <span>Gross value</span>
+                <span className="font-semibold text-white">{money(invoice.summary.totalGrossValue)}</span>
+              </div>
+              <div className="flex justify-between py-1">
+                <span>Total tax</span>
+                <span className="font-semibold text-white">{money(invoice.summary.totalTax)}</span>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between border-t border-slate-700 pt-3">
+                <span className="text-sm font-semibold text-white">Grand total</span>
+                <span className="text-lg font-bold text-brand-400">{money(invoice.summary.totalPayAmount)}</span>
+              </div>
+              <div className="mt-1 flex justify-between text-emerald-400">
+                <span>Paid</span>
+                <span className="font-semibold">{money(invoice.summary.paidAmount)}</span>
               </div>
             </div>
           )}
-
-          {/* Bank Details */}
-          {invoice.bankDetails && (
-            <div className="p-4 bg-gray-50 rounded-xl text-xs border border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <p className="font-semibold text-gray-700 mb-1">Bank Account Transfer Details</p>
-                <p><strong className="text-gray-400">Holder:</strong> {invoice.bankDetails.holderName}</p>
-                <p><strong className="text-gray-400">A/C No:</strong> {invoice.bankDetails.accountNo} ({invoice.bankDetails.accountType})</p>
-              </div>
-              <div className="sm:text-right sm:self-end">
-                <p><strong className="text-gray-400">IFSC Code:</strong> {invoice.bankDetails.ifscCode}</p>
-              </div>
-            </div>
-          )}
-
         </div>
-      </div>
-    </div>
+      </DialogBody>
+    </Dialog>
   );
 };
 
