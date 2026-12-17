@@ -64,7 +64,8 @@ export const EmployeeService = {
 
   // Verify email via token
   verifyEmail: async (token) => {
-    const response = await apiClient.post(API_ROUTES.EMPLOYEE.VERIFY_EMAIL(token));
+    // Backend: GET /employee/verify-email/:token
+    const response = await apiClient.get(API_ROUTES.EMPLOYEE.VERIFY_EMAIL(token));
     return response.data;
   }
 };
@@ -87,7 +88,6 @@ export const AttendanceService = {
   getMyLeaveRequests: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.MY_LEAVE_REQUESTS, { params })).data,
   cancelLeaveRequest: async (id) => (await apiClient.post(API_ROUTES.ATTENDANCE.CANCEL_LEAVE(id))).data,
   getLeaveBalance: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.LEAVE_BALANCE, { params })).data,
-  getLeaveStatus: async (id) => (await apiClient.get(API_ROUTES.ATTENDANCE.GET_LEAVE_DETAILS(id))).data,
   getHolidays: async (params) => (await apiClient.get(API_ROUTES.ATTENDANCE.HOLIDAYS, { params })).data,
 };
 

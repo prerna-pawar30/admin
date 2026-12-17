@@ -23,7 +23,7 @@ const TONES = {
   rose: { icon: "bg-rose-50 text-rose-600", bar: "bg-rose-500" },
 };
 
-const StatCard = ({ card, value, loading }) => {
+const StatCard = ({ card, value, monthValue, year, loading }) => {
   const Icon = card.icon;
   const tone = TONES[card.tone];
   const used = Number(value) || 0;
@@ -53,7 +53,10 @@ const StatCard = ({ card, value, loading }) => {
             <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${Math.min(100, (used / card.total) * 100)}%` }} />
           </div>
           <p className="mt-1.5 text-[11px] text-slate-400">
-            {Math.max(0, card.total - used)}d left this year · {card.sub}
+            {Math.max(0, card.total - used)}d left in {year || "this year"} · {card.sub}
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+            Used this month: {Number(monthValue) || 0}d
           </p>
         </div>
       ) : (
@@ -67,6 +70,11 @@ const StatGroup = ({ stats, loading }) => {
   const values = {
     present: stats?.presentDays || 0,
     hours: stats?.totalHoursWorked || 0,
+    // Leave cards show the whole year (used / left), not just the selected month.
+    casual: stats?.yearLeaveTypeCount?.CASUAL ?? stats?.leaveTypeCount?.CASUAL ?? 0,
+    sick: stats?.yearLeaveTypeCount?.SICK ?? stats?.leaveTypeCount?.SICK ?? 0,
+  };
+  const monthValues = {
     casual: stats?.leaveTypeCount?.CASUAL || 0,
     sick: stats?.leaveTypeCount?.SICK || 0,
   };
@@ -74,7 +82,14 @@ const StatGroup = ({ stats, loading }) => {
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {cards.map((card) => (
-        <StatCard key={card.key} card={card} value={values[card.key]} loading={loading} />
+        <StatCard
+          key={card.key}
+          card={card}
+          value={values[card.key]}
+          monthValue={monthValues[card.key]}
+          year={stats?.year}
+          loading={loading}
+        />
       ))}
     </div>
   );

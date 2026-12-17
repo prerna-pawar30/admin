@@ -1,6 +1,7 @@
 import axios from 'axios';
 import store from '../store/store';
 import { logout, updateToken } from '../store/slices/AuthSlice';
+import { friendlyErrorMessage, notifySessionExpired, reportServerUnreachable } from './appHealth';
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -35,10 +36,15 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config || {};
+
+    // No response at all (offline / server down / blocked): one clear message for the user,
+    // and every caller can show error.friendlyMessage.
+    if (!error.response && !axios.isCancel(error)) reportServerUnreachable();
+    error.friendlyMessage = friendlyErrorMessage(error);
 
     // Do NOT attempt refresh if the login itself fails
-    if (originalRequest.url.includes('/employee/login')) {
+    if (String(originalRequest.url || '').includes('/employee/login')) {
       return Promise.reject(error);
     }
 
@@ -85,7 +91,8 @@ apiClient.interceptors.response.use(
         // If Refresh fails (Token expired or EMPLOYEE_NOT_FOUND 500)
         processQueue(refreshError, null);
         
-        // Force Logout: Clear state and redirect to login
+        // Force Logout: Clear state and redirect to login (the login page says why)
+        notifySessionExpired();
         store.dispatch(logout());
         
         if (window.location.pathname !== '/login') {

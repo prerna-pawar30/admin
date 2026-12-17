@@ -15,11 +15,14 @@ import bankQR from "../../../assets/home/QR.png";
 import InvoiceSearch from "./InvoiceSearch";
 import CustomerGroupItem from "./CustomerGroupItem";
 import Pagination from "../../ui/Pagination.jsx";
+import LoadErrorBanner from "../../ui/LoadErrorBanner.jsx";
+import { friendlyErrorMessage } from "../../../utils/appHealth.js";
 
 const InvoiceListPage = () => {
   const [invoices, setInvoices] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedUser, setExpandedUser] = useState(null);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
@@ -45,6 +48,7 @@ const InvoiceListPage = () => {
 
   const fetchAllData = async (page = 1) => {
     setLoading(true);
+    setLoadError("");
     try {
       const [invoiceRes, customerData] = await Promise.all([
         InvoiceService.getAllInvoices(page, ITEMS_PER_PAGE),
@@ -64,6 +68,7 @@ const InvoiceListPage = () => {
       setCustomers(customerData);
     } catch (error) {
       console.error("Failed to fetch initial page data:", error);
+      setLoadError(friendlyErrorMessage(error, "Invoices could not be loaded."));
     } finally {
       setLoading(false);
     }
@@ -670,6 +675,7 @@ const handleDownloadCustomerReport = async (user) => {
 
   return (
     <div>
+      <LoadErrorBanner message={loadError} onRetry={() => fetchAllData(currentPage)} className="mb-4" />
       <div>
         <PageHeader
           title="Invoices"

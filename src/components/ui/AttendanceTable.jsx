@@ -42,7 +42,6 @@ const AttendanceTable = ({ data, loading }) => {
                   </span>
                   <span className="flex w-fit items-center gap-2 rounded-md bg-rose-50 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-500">
                     <ArrowUpRight size={12} /> {item.punchOut ? formatIstTime(item.punchOut) : "--:--"}
-                    {item.punchOutSource === "CORRECTION" && <span className="text-slate-400">corrected</span>}
                   </span>
                 </div>
               </td>

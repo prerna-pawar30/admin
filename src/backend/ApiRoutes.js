@@ -145,7 +145,9 @@ export const API_ROUTES = {
   BANNER: {
     CREATE: `${FULL_API_PATH}/banner/create`,
     GET_ALL: `${FULL_API_PATH}/banner/get`,
-    GET_BY_FILTERS: `${FULL_API_PATH}/banner/get/status`,
+    // Backend: GET /banner/status?isActive=true|false
+    GET_BY_FILTERS: `${FULL_API_PATH}/banner/status`,
+    GET_BY_STATUS: `${FULL_API_PATH}/banner/status`,
     UPDATE: (id) => `${FULL_API_PATH}/banner/update/${id}`,
     DELETE: (id) => `${FULL_API_PATH}/banner/delete/${id}`,
   },
@@ -212,7 +214,8 @@ export const API_ROUTES = {
     GET_SINGLE: (blogId, permission) => `${FULL_API_PATH}/blog/manage/blogs/${blogId}/${permission}`,
     UPDATE: (blogId) => `${FULL_API_PATH}/blog/manage/blogs/${blogId}`,
     DELETE: (blogId) => `${FULL_API_PATH}/blog/manage/blogs/${blogId}`,
-    DELETE_COMMENT: (blogId, commentId) => `${FULL_API_PATH}/blog/manage/delete/comment/${blogId}/${commentId}`,
+    // Backend: DELETE /blog/manage/comment/:blogId/:commentId
+    DELETE_COMMENT: (blogId, commentId) => `${FULL_API_PATH}/blog/manage/comment/${blogId}/${commentId}`,
   },
 
 INVOICE: {

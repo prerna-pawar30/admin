@@ -1,5 +1,7 @@
 import React, { lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { isAdminRole, EMPLOYEE_HOME_PATH } from "../constants/UserRoles.js";
 import AdminLayout from "../components/layout/AppLayout.jsx";
 import ProtectedRoute from "../components/auth/ProtectedRoute.jsx";
 import PermissionRoute from "../components/auth/PermissionRoute.jsx";
@@ -56,6 +58,12 @@ const HolidayManager = lazy(() => import("../components/attendance/holidays/Holi
 const TeamLeaveCalendar = lazy(() => import("../components/attendance/team-leaves/TeamLeaveCalendar.jsx"));
 const PayrollPage = lazy(() => import("../components/payroll/PayrollPage.jsx"));
 const MySalaryPage = lazy(() => import("../components/payroll/MySalaryPage.jsx"));
+// "/" = Analysis page: sirf Admin / Super Admin. Executive, Manager waghera → My Dashboard
+const HomeRoute = () => {
+  const role = useSelector((state) => state.auth.role);
+  return isAdminRole(role) ? <Shop /> : <Navigate to={EMPLOYEE_HOME_PATH} replace />;
+};
+
 const AppRoutes = ({ isAppLoading }) => {
   return (
     <Routes>
@@ -73,7 +81,7 @@ const AppRoutes = ({ isAppLoading }) => {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Shop />} />
+        <Route index element={<HomeRoute />} />
 
         {/* 1. Catalog */}
         <Route path="catalog">

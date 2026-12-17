@@ -1,5 +1,6 @@
 import { Navigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { getHomePath } from "../../constants/UserRoles";
 
 // Pass isAppLoading as a prop from App.js
 const ProtectedRoute = ({ children, allowedRoles, isAppLoading }) => {
@@ -22,8 +23,7 @@ if (isAppLoading) {
 
   // 3. Role check
   if (allowedRoles && !allowedRoles.includes(numericRole)) {
-    const defaultPath = (numericRole === 0 || numericRole === 1) ? "/" : "/employeedashboard";
-    return <Navigate to={defaultPath} replace />;
+    return <Navigate to={getHomePath(numericRole)} replace />;
   }
 
   return children;

@@ -1,5 +1,6 @@
 import React from "react";
 import { CalendarCheck, ChevronRight } from "lucide-react";
+import { ROLE_LABELS } from "../../../constants/UserRoles";
 
 const istHour = () =>
   Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
@@ -14,7 +15,12 @@ const greeting = () => {
 const todayLabel = () =>
   new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
 
-const roleLabel = (role) => (role ? String(role).replace(/_/g, " ").toLowerCase() : "staff member");
+// role is a number (0 = Super Admin … 4 = Agent); 0 is valid, so check for null/undefined only.
+const roleLabel = (role) => {
+  if (role === null || role === undefined || role === "") return "Staff member";
+  if (ROLE_LABELS[Number(role)]) return ROLE_LABELS[Number(role)];
+  return String(role).replace(/_/g, " ").toLowerCase(); // e.g. "SUPER_ADMIN" -> "super admin"
+};
 
 const DashboardHero = ({ user, onAttendanceClick }) => {
   const firstName = user?.firstName || "Employee";

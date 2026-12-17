@@ -35,17 +35,23 @@ export const PunchCard = ({ today, nowMs, isBusy, onPunchIn, onPunchOut }) => {
   const punchOut = attendance?.punchOut ? new Date(attendance.punchOut).getTime() : null;
   const workedMs = punchIn ? Math.max(0, (punchOut || nowMs) - punchIn) : 0;
   const workedMinutes = Math.floor(workedMs / 60000);
-  const remainingMinutes = Math.max(0, expectedMinutes - workedMinutes);
+
+  // Everyone gets the same credit (30 min; half on a half-day leave): 8h30m worked = full 9h day.
+  const creditSetting = Number(today.rules?.fullDayCreditMinutes);
+  const creditMinutes = expectedMinutes > 0 ? (Number.isFinite(creditSetting) ? creditSetting : 30) * (today.leave?.fraction === 0.5 ? 0.5 : 1) : 0;
+  const fullDayMinutes = Math.max(1, expectedMinutes - creditMinutes); // real work needed for a full day
+  const remainingMinutes = Math.max(0, fullDayMinutes - workedMinutes);
   const extraMinutes = expectedMinutes > 0 ? Math.max(0, workedMinutes - expectedMinutes) : workedMinutes;
-  const extraCounts = expectedMinutes === 0 ? extraMinutes > 0 : extraMinutes >= (today.rules?.extraMinimumMinutes ?? 30);
-  const progress = expectedMinutes > 0 ? Math.min(1, workedMinutes / expectedMinutes) : punchIn ? 1 : 0;
+  const extraEnabled = today.rules?.extraEnabled !== false;
+  const extraCounts = !extraEnabled ? false : expectedMinutes === 0 ? extraMinutes > 0 : extraMinutes >= (today.rules?.extraMinimumMinutes ?? 30);
+  const progress = expectedMinutes > 0 ? Math.min(1, workedMinutes / fullDayMinutes) : punchIn ? 1 : 0;
   const isIn = today.state === PUNCH_STATE.IN;
   const ringColor = extraCounts ? "#8b5cf6" : progress >= 1 ? "#10b981" : "#f97316";
 
   const banner = (() => {
     if (today.state === PUNCH_STATE.ON_LEAVE) return { icon: Plane, text: `On ${today.leave?.leaveType?.toLowerCase()} leave today` };
-    if (today.holiday) return { icon: PartyPopper, text: `${today.holiday.title} · time worked today is extra` };
-    if (today.dayKind === "WEEKLY_OFF") return { icon: Coffee, text: "Sunday · time worked today is extra" };
+    if (today.holiday) return { icon: PartyPopper, text: `${today.holiday.title}${extraEnabled ? " · time worked today is extra" : ""}` };
+    if (today.dayKind === "WEEKLY_OFF") return { icon: Coffee, text: extraEnabled ? "Sunday · time worked today is extra" : "Sunday · weekly off" };
     if (today.leave?.fraction === 0.5) return { icon: Plane, text: `Half-day leave (${sessionLabel(today.leave.halfDaySession)}) · ${minutesToHm(expectedMinutes)} expected` };
     return null;
   })();
@@ -113,7 +119,7 @@ export const PunchCard = ({ today, nowMs, isBusy, onPunchIn, onPunchOut }) => {
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Target" value={isOffDay ? "Off day" : minutesToHm(expectedMinutes)} />
         <Stat label="Remaining" value={isOffDay ? "-" : minutesToHm(remainingMinutes)} tone={!isOffDay && remainingMinutes > 0 && isIn ? "orange" : "slate"} />
-        <Stat label="Extra" value={minutesToHm(extraMinutes)} tone={extraCounts ? "violet" : "slate"} />
+        <Stat label="Extra" value={extraEnabled ? minutesToHm(extraMinutes) : "Off"} tone={extraCounts ? "violet" : "slate"} />
       </div>
 
       {/* In / Out */}
@@ -157,7 +163,12 @@ export const PunchCard = ({ today, nowMs, isBusy, onPunchIn, onPunchOut }) => {
           </button>
         )}
 
-        {extraMinutes > 0 && !extraCounts && expectedMinutes > 0 && (
+        {creditMinutes > 0 && (
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-emerald-600">
+            <LogIn size={12} /> {minutesToHm(fullDayMinutes)} work + {creditMinutes} min credit = full day
+          </p>
+        )}
+        {extraEnabled && extraMinutes > 0 && !extraCounts && expectedMinutes > 0 && (
           <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
             <TimerReset size={12} /> Extra time counts from {today.rules?.extraMinimumMinutes ?? 30} min
           </p>

@@ -117,6 +117,7 @@ import React, { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../../store/slices/AuthSlice';
 import { getExternalRedirect, redirectToExternalApp } from '../../utils/salesRedirect';
+import { getHomePath } from '../../constants/UserRoles';
 import { useNavigate } from 'react-router-dom';
 import { EmployeeService } from '../../backend/ApiService';
 import Swal from 'sweetalert2';
@@ -163,7 +164,7 @@ const ChangePassword = () => {
             redirectToExternalApp(salesUrl, { email: formData.email, passwordSet: true });
             return;
           }
-          navigate('/workforce/dashboard'); 
+          navigate(getHomePath(user?.role), { replace: true });
         });
       }
     } catch (error) {

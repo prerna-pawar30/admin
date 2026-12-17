@@ -189,6 +189,7 @@ import { HiOutlineEye, HiOutlineEyeOff } from "react-icons/hi";
 import loginHero from '../../assets/login.webp'; 
 import { loginSuccess, logout } from '../../store/slices/AuthSlice';
 import { getExternalRedirect, redirectToExternalApp } from '../../utils/salesRedirect';
+import { getHomePath } from '../../constants/UserRoles';
 import { loginUser, EmployeeService } from '../../backend/ApiService';
 import { validateLoginForm } from '../../validators/AuthValidator';
 
@@ -255,11 +256,8 @@ const Login = () => {
             dispatch(logout());
             redirectToExternalApp(salesUrl, { email: userData.email });
           } else {
-            const role = Number(userData.role);
-            // Admin/Root (0,1) go to root, others to dashboard
-            (role === 0 || role === 1) 
-              ? navigate('/') 
-              : navigate('/workforce/dashboard');
+            // Admin / Super Admin → Analysis, Executive aur baaki sab → My Dashboard
+            navigate(getHomePath(userData.role), { replace: true });
           }
         });
       }
