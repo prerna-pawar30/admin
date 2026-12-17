@@ -4,7 +4,7 @@ import { formatDateKey, formatIstTime, minutesToHm } from "../../utils/IstTime";
 import { styleForStatus } from "../../constants/AttendanceStatus";
 import { EmptyBlock, LoadingBlock } from "./StateBlock";
 
-/** Admin attendance list (one row per employee per day). Times shown in IST. */
+/** Admin attendance list . Times shown in IST. */
 const AttendanceTable = ({ data, loading }) => {
   if (loading) return <LoadingBlock text="Loading attendance" />;
   if (!data.length) return <EmptyBlock title="No attendance found" hint="Try another date range or search." />;
